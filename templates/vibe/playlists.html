@@ -1,0 +1,14 @@
+{% extends "vibe/app.html" %}{% block title %}Playlists · WEESvibe{% endblock %}{% block content %}
+<div class="row" style="justify-content:space-between"><div><h1>Playlists</h1><p class="sub">Music for your venues, built from the WEES library. WEES curated playlists are available to every venue.</p></div>
+<div class="row"><a class="btn primary" href="{% url 'vibe:playlist_ideas' %}">✨ Playlist ideas</a>
+<a class="btn" href="{% url 'vibe:playlist_import' %}">⤓ Import Spotify / M3U</a>
+<a class="btn" href="{% url 'vibe:playlist_new' %}?kind=audio">Build a music playlist</a>
+<a class="btn" href="{% url 'vibe:playlist_new' %}?kind=video">Build a music video playlist</a></div></div>
+
+<div class="card"><table>
+  <tr><th>Name</th><th>Type</th><th>Tracks</th><th>For</th><th>Updated</th></tr>
+  {% for pl in playlists %}<tr><td><a href="{% url 'vibe:playlist' pl.pk %}">{{ pl.name }}</a><div class="small muted">{{ pl.description }}{% if pl.source_url and pl.source_sync %} · <span class="chip">🔗 linked to {{ pl.source_kind|title }}</span>{% endif %}</div></td><td>{% if pl.kind == "video" %}🎬 Videos{% else %}🎵 Music{% endif %}</td><td>{{ pl.n }}</td>
+    <td>{% if pl.group %}{{ pl.group.name }}{% else %}<span class="pill ok">WEES curated</span>{% endif %}</td><td class="small">{{ pl.updated_at|date:"j M Y" }}</td></tr>
+  {% empty %}<tr><td colspan="4" class="muted">No playlists yet.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

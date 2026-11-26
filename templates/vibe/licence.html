@@ -1,0 +1,18 @@
+{% extends "vibe/app.html" %}
+{% block title %}Licence &amp; plan{% endblock %}
+{% block heading %}Licence &amp; plan{% endblock %}
+{% block content %}
+{% if lic %}
+<div class="tiles">
+  <div class="tile"><div class="n" style="font-size:20px">{{ lic.plan_name }}</div><div class="l">Your plan · {{ lic.state_label }}</div></div>
+  <div class="tile{% if lic.max_venues and use.venues >= lic.max_venues %} warn{% endif %}"><div class="n">{{ use.venues }}{% if lic.max_venues %}<span class="muted" style="font-size:16px"> / {{ lic.max_venues }}</span>{% endif %}</div><div class="l">Venues</div></div>
+  <div class="tile{% if lic.max_players and use.players >= lic.max_players %} warn{% endif %}"><div class="n">{{ use.players }}{% if lic.max_players %}<span class="muted" style="font-size:16px"> / {{ lic.max_players }}</span>{% endif %}</div><div class="l">Players / zones</div></div>
+  <div class="tile{% if lic.days_left is not None and lic.days_left < 31 %} warn{% endif %}"><div class="n" style="font-size:20px">{% if lic.expires_at %}{{ lic.expires_at|date:"j M Y" }}{% else %}Ongoing{% endif %}</div><div class="l">{% if lic.plan == "trial" %}Trial ends{% else %}Renews{% endif %}</div></div>
+</div>
+<div class="card"><h2>What's included</h2>
+  <table>{% for k, label, on in features %}<tr><td>{{ label }}</td><td style="text-align:right">{% if on %}<span class="pill ok">included</span>{% else %}<span class="pill">not in plan</span>{% endif %}</td></tr>{% endfor %}</table>
+</div>
+<div class="card"><h2>Need more?</h2><p class="muted">More venues, zones or features — WEES can change your plan the same day.</p>
+<a class="btn primary" href="mailto:sales@wees.uk?subject=WEESvibe%20licence%20{{ org.name|urlencode }}">Contact WEES</a></div>
+{% else %}<div class="card"><div class="empty">Pick an organisation first.</div></div>{% endif %}
+{% endblock %}

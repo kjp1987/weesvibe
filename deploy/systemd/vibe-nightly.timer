@@ -1,0 +1,9 @@
+[Unit]
+Description=WEESvibe morning job at 05:30 UK time
+
+[Timer]
+OnCalendar=*-*-* 05:30:00 Europe/London
+Persistent=true
+
+[Install]
+WantedBy=timers.target

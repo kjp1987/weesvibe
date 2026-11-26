@@ -1,0 +1,31 @@
+{% extends "vibe/app.html" %}
+{% block title %}Users &amp; access{% endblock %}
+{% block heading %}Users &amp; access{% endblock %}
+{% block actions %}{% if org %}<a class="btn primary" href="{% url 'vibe:user_new' %}">+ Add user</a>{% endif %}{% endblock %}
+{% block content %}
+{% if org %}
+<p class="sub">People at <b>{{ org.name }}</b> who use WEESvibe. They only see WEESvibe, and only this organisation.</p>
+<div class="tiles">
+  <div class="tile"><div class="n">Org admin</div><div class="l">Everything, including venues, players and these users</div></div>
+  <div class="tile"><div class="n">Manager</div><div class="l">Music, playlists, schedules, adverts, screens and games</div></div>
+  <div class="tile"><div class="n">Staff</div><div class="l">Day to day: skip, volume, messages, run games — at their venues</div></div>
+</div>
+<div class="card" style="padding:0">
+<table>
+  <tr><th style="padding-left:20px">Name</th><th>Email</th><th>Role</th><th>Venues</th><th>Last sign-in</th><th>Status</th><th></th></tr>
+  {% for a in rows %}
+  <tr>
+    <td style="padding-left:20px"><b>{{ a.user.get_full_name|default:a.user.username }}</b></td>
+    <td class="small">{{ a.user.email }}</td>
+    <td><span class="pill">{{ a.get_role_display }}</span></td>
+    <td class="small">{% if a.role == "admin" %}All{% else %}{% for s in a.sites.all %}<span class="chip">{{ s.name }}</span> {% empty %}All{% endfor %}{% endif %}</td>
+    <td class="small muted">{{ a.user.last_login|default:"never" }}</td>
+    <td>{% if a.user.is_active %}<span class="pill ok">active</span>{% else %}<span class="pill bad">disabled</span>{% endif %}</td>
+    <td><a class="btn small" href="{% url 'vibe:user_edit' a.pk %}">Edit</a></td>
+  </tr>
+  {% empty %}<tr><td colspan="7"><div class="empty"><div class="big">👥</div>No users yet. <a href="{% url 'vibe:user_new' %}">Add the first one</a>.</div></td></tr>{% endfor %}
+</table></div>
+{% else %}
+<div class="card"><div class="empty">Pick an organisation in the <b>Viewing</b> box at the top of the menu, or go to <a href="{% url 'vibe:orgs' %}">All organisations</a>.</div></div>
+{% endif %}
+{% endblock %}

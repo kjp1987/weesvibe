@@ -1,0 +1,13 @@
+[Unit]
+Description=WEESvibe morning job: library rescan + playlist refresh + new-music picks
+After=network-online.target remote-fs.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=wees-support
+WorkingDirectory=/opt/wees-support
+ExecStart=/opt/wees-support/venv/bin/python manage.py vibe_nightly
+TimeoutStartSec=3h
+Nice=10
+IOSchedulingClass=idle

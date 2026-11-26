@@ -1,0 +1,11 @@
+{% extends "vibe/app.html" %}{% block title %}{{ c.name }} · Campaign{% endblock %}{% block content %}
+<div class="row" style="justify-content:space-between"><div><h1>{{ c.name }}</h1><p class="sub">{{ c.group.name }} · campaign — each layout shows for its time, in order, then repeats.</p></div>
+<div class="row"><form method="post" onsubmit="return confirm('Delete this campaign?')">{% csrf_token %}<input type="hidden" name="action" value="delete"><button class="btn">Delete</button></form><a class="btn" href="{% url 'vibe:layouts' %}">All screens</a></div></div>
+<div class="card"><table><tr><th>#</th><th>Layout</th><th>Shows for</th><th></th></tr>
+{% for it in items %}<tr><td>{{ forloop.counter }}</td><td><a href="{% url 'vibe:layout' it.layout.pk %}">{{ it.layout.name }}</a></td><td>{{ it.seconds }} s</td>
+<td><form method="post">{% csrf_token %}<input type="hidden" name="action" value="remove"><input type="hidden" name="item" value="{{ it.pk }}"><button class="btn small">Remove</button></form></td></tr>
+{% empty %}<tr><td colspan="4" class="muted">No layouts in this campaign yet.</td></tr>{% endfor %}</table>
+<form method="post" class="row" style="gap:8px;margin-top:12px">{% csrf_token %}<input type="hidden" name="action" value="add">
+<select name="layout">{% for l in layouts %}<option value="{{ l.pk }}">{{ l.name }}</option>{% endfor %}</select>
+for <input type="number" name="seconds" value="60" min="5" style="width:80px"> s <button class="btn primary">Add layout</button></form></div>
+{% endblock %}

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>{{ run.game.name }} · {{ run.site.name }}</title>
+<meta name="theme-color" content="#0b0f1a">
+<style>
+:root{--a:#7c5cff;--b:#ff4f9a;--bg:#0b0f1a;--p:#151b2b;--m:#93a0b8}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:Inter,"Segoe UI",Arial,sans-serif;background:var(--bg);color:#fff;min-height:100vh;padding:16px 16px 90px}
+h1{font-size:20px;margin:0}.m{color:var(--m);font-size:14px}
+.card{background:var(--p);border-radius:18px;padding:18px;margin:14px 0}
+input,textarea{width:100%;font:inherit;font-size:18px;padding:14px;border-radius:14px;border:1px solid #2a3452;background:#0a0f1d;color:#fff}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:16px;font:inherit;font-size:18px;font-weight:800;color:#fff;background:linear-gradient(135deg,var(--a),#6246ea);margin-top:12px}
+.btn:disabled{opacity:.45}
+.opts{display:grid;gap:10px}
+.opts button{border:0;border-radius:14px;padding:18px 14px;font:inherit;font-size:17px;font-weight:800;color:#fff;text-align:left;display:flex;gap:12px;align-items:center}
+.opts button b{width:34px;height:34px;border-radius:9px;background:rgba(0,0,0,.25);display:grid;place-items:center;flex:none}
+.opts button.sel{outline:4px solid #fff}
+.c0{background:#e11d48}.c1{background:#2563eb}.c2{background:#d97706}.c3{background:#16a34a}.c4{background:#7c3aed}.c5{background:#0891b2}
+.q{font-size:20px;font-weight:800;line-height:1.3;margin:6px 0 14px}
+.big{font-size:44px;font-weight:900;text-align:center}
+.ok{color:#4ade80}.no{color:#f87171}
+.order div{background:#222b40;border-radius:12px;padding:14px;margin:6px 0;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+.order button{background:none;border:1px solid #3a4565;color:#fff;border-radius:8px;padding:6px 10px;font-size:16px;margin-left:4px}
+.buzz{width:220px;height:220px;border-radius:50%;margin:20px auto;display:block;border:0;font:inherit;font-size:30px;font-weight:900;color:#fff;background:radial-gradient(circle at 35% 30%,#ff7ab6,#e11d48);box-shadow:0 12px 0 #9f1239,0 20px 40px rgba(0,0,0,.5)}
+.buzz:active{transform:translateY(8px);box-shadow:0 4px 0 #9f1239}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#0f1424;border-top:1px solid #1f2740;padding:12px 16px;display:flex;justify-content:space-between;align-items:center}
+.bar b{font-size:20px}
+.timer{height:8px;border-radius:99px;background:#222b40;overflow:hidden;margin-bottom:12px}.timer i{display:block;height:100%;background:linear-gradient(90deg,var(--a),var(--b));transition:width 1s linear}
+.clue{background:#222b40;border-radius:12px;padding:12px;margin:6px 0;font-weight:700}
+.err{background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.5);border-radius:12px;padding:12px;margin-top:10px}
+.joker{background:#222b40;border:1px dashed #4b5679;color:#fff;border-radius:12px;padding:10px;font:inherit;font-weight:700;margin:4px 4px 0 0}
+.brand{font-weight:900}.brand span{color:#a78bfa}
+</style></head><body>
+<h1>{{ run.game.name }}</h1><div class="m">{{ run.site.name }}</div>
+{% if not team %}
+  <form method="post" class="card">{% csrf_token %}
+    <div class="q">Join the quiz</div>
+    {% if error %}<div class="err">{{ error }}</div>{% endif %}
+    <input name="name" maxlength="40" placeholder="Your team name" autofocus required autocomplete="off">
+    <button class="btn">Let's play</button>
+    <p class="m">One phone per team. No app, no sign-up.</p>
+  </form>
+{% else %}
+  <div id="app"><div class="card m">Loading…</div></div>
+  <div class="bar"><span id="tname">{{ team.name }}</span><b id="score">0</b></div>
+{% endif %}
+<p class="m" style="text-align:center;margin-top:20px"><span class="brand">WEES<span>vibe</span></span> · play fair — no phones-a-friend!</p>
+{% if team %}
+<script>
+(function(){
+  var S = null, key = null, sel = null, order = null, timer = null, busy = false;
+  var $ = function(id){ return document.getElementById(id); };
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
+  function send(body){
+    busy = true;
+    return fetch("answer", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body), credentials: "same-origin"})
+      .then(function(r){ return r.json(); }).then(function(d){ busy = false; if (d.error) alert(d.error); key = null; poll(true); });
+  }
+  function joker(){
+    if (!S.jokers || !S.me || S.me.joker != null) return S.me && S.me.joker != null ? '<p class="m">🃏 Joker on round '+(S.me.joker+1)+' (double points)</p>' : "";
+    var h = '<div class="card"><b>🃏 Play your joker</b><div class="m">Double points for one round — before it starts.</div>';
+    (S.round_names||[]).forEach(function(n, i){ if (i > S.round - 1 || (i === S.round - 1 && (S.phase === "intro" || S.phase === "round"))) h += '<button class="joker" data-j="'+i+'">R'+(i+1)+' '+esc(n)+'</button>'; });
+    return h + '</div>';
+  }
+  function render(){
+    var ph = S.phase, q = S.question, me = S.me || {}, h = "";
+    $("score").textContent = (me.score || 0) + " pts";
+    if (me.kicked) { $("app").innerHTML = '<div class="card">You were removed from this quiz.</div>'; return; }
+    if (ph === "over") { $("app").innerHTML = '<div class="card big">Thanks for playing!</div>'; return; }
+    if (ph === "intro" || ph === "round" || !q && ph !== "board" && ph !== "end") {
+      h = '<div class="card"><div class="m">'+(ph==="round"?"Round "+S.round+" of "+S.rounds:"You're in!")+'</div><div class="q">'+esc(ph==="round"?S.round_name:"Look up at the screen — we'll start soon.")+'</div>'+
+        (S.round_flags && S.round_flags.speed ? '<p>⚡ Speed round — faster right answers score more.</p>' : '')+(S.round_flags && S.round_flags.evil ? '<p>😈 Wrong answers lose a point!</p>' : '')+'</div>' + joker();
+    } else if (ph === "board" || ph === "end") {
+      h = '<div class="card"><div class="q">'+(ph==="end"?"🏆 Final scores":"🏆 Leaderboard")+'</div>'+(S.board||[]).map(function(t,i){ return '<p'+(t.name===me.name?' style="color:#c4b5fd;font-weight:800"':'')+'>'+(i+1)+'. '+esc(t.name)+' — '+t.score+'</p>'; }).join("")+'</div>' + (ph==="board"?joker():"");
+    } else if (ph === "reveal") {
+      h = '<div class="card"><div class="m">Q'+S.qn+'</div><div class="q">'+esc(q.q)+'</div>';
+      var a = q.answer; var at = Array.isArray(a) ? a.join(" → ") : (q.options && a != null ? q.options[a] : a);
+      h += '<p>Answer: <b>'+esc(at)+'</b>'+(q.reveal_extra?'<br><span class="m">'+esc(q.reveal_extra)+'</span>':'')+'</p>';
+      h += me.answered ? (me.correct ? '<div class="big ok">✔ +'+me.points+'</div>' : (me.correct === false ? '<div class="big no">✘'+(me.points<0?' '+me.points:'')+'</div>' : '<div class="big">?</div><p class="m">The quizmaster is checking your answer.</p>')) : '<p class="m">You didn\'t answer that one.</p>';
+      h += '</div>';
+    } else if (me.answered || ph === "closed") {
+      h = '<div class="card"><div class="q">'+(me.answered ? "✔ Answer in!" : "⏱ Time's up")+'</div><p class="m">'+(me.answered ? "Wait for the reveal on the screen." : "")+'</p>'+(me.answered && me.value != null ? '<p>Your answer: <b>'+esc(Array.isArray(me.value)?me.value.join(", "):(q.options?q.options[+me.value]:me.value))+'</b></p>':'')+'</div>';
+    } else {
+      h = '<div class="card"><div class="timer"><i id="tb" style="width:100%"></i></div><div class="m">Q'+S.qn+' · '+esc(q.label)+' · '+q.points+' pt</div><div class="q">'+esc(q.q)+(q.letter?' <b>('+esc(q.letter)+'…)</b>':'')+'</div>';
+      if (q.clues) h += q.clues.map(function(c,i){ return '<div class="clue">'+(i+1)+'. '+esc(c)+'</div>'; }).join("");
+      if (q.image_url) h += '<img src="'+q.image_url+'" style="width:100%;border-radius:12px;margin-bottom:10px">';
+      if (q.input === "choice") h += '<div class="opts">'+q.options.map(function(o,i){ return '<button class="c'+i+(sel===i?' sel':'')+'" data-o="'+i+'"><b>'+"ABCDEF"[i]+'</b>'+esc(o)+'</button>'; }).join("")+'</div>';
+      else if (q.input === "number") h += '<input id="v" type="number" inputmode="decimal" placeholder="Your answer"><button class="btn" id="go">Lock it in</button>';
+      else if (q.input === "order") { order = order && order.length === q.items.length ? order : q.items.slice();
+        h += '<div class="order">'+order.map(function(o,i){ return '<div>'+(i+1)+'. '+esc(o)+'<span><button data-up="'+i+'">▲</button><button data-dn="'+i+'">▼</button></span></div>'; }).join("")+'</div><button class="btn" id="go">Lock in this order</button>'; }
+      else if (q.input === "list") { for (var k = 0; k < (q.slots||3); k++) h += '<input class="li" placeholder="Answer '+(k+1)+'" style="margin-bottom:8px">'; h += '<button class="btn" id="go">Send answers</button>'; }
+      else if (q.input === "buzz") h += me.locked ? '<p class="no">Locked out of this one.</p>' : '<button class="buzz" id="buzz">BUZZ!</button>';
+      else h += '<input id="v" placeholder="Your answer" autocomplete="off" autocapitalize="sentences"><button class="btn" id="go">Lock it in</button>';
+      if (q.input === "choice") h += '<button class="btn" id="go"'+(sel===null?' disabled':'')+'>Lock it in</button>';
+      h += '</div>';
+    }
+    $("app").innerHTML = h; bind(q);
+  }
+  function bind(q){
+    document.querySelectorAll("[data-o]").forEach(function(b){ b.onclick = function(){ sel = +b.dataset.o; render(); }; });
+    document.querySelectorAll("[data-up]").forEach(function(b){ b.onclick = function(){ var i = +b.dataset.up; if (i > 0) { var x = order[i]; order[i] = order[i-1]; order[i-1] = x; render(); } }; });
+    document.querySelectorAll("[data-dn]").forEach(function(b){ b.onclick = function(){ var i = +b.dataset.dn; if (i < order.length - 1) { var x = order[i]; order[i] = order[i+1]; order[i+1] = x; render(); } }; });
+    document.querySelectorAll("[data-j]").forEach(function(b){ b.onclick = function(){ if (confirm("Play your joker on this round? You only get one.")) send({joker: +b.dataset.j}); }; });
+    var go = $("go"); if (go) go.onclick = function(){
+      if (busy) return; var v;
+      if (q.input === "choice") v = sel; else if (q.input === "order") v = order;
+      else if (q.input === "list") v = Array.prototype.map.call(document.querySelectorAll(".li"), function(i){ return i.value; }).filter(Boolean);
+      else v = $("v").value;
+      if (v === null || v === "" || (Array.isArray(v) && !v.length)) return;
+      go.disabled = true; send({value: v});
+    };
+    var bz = $("buzz"); if (bz) bz.onclick = function(){ if (navigator.vibrate) navigator.vibrate(80); send({value: "buzz"}); };
+    if (q && S.phase === "question" && S.started) { clearInterval(timer); var tick = function(){ var b = $("tb"); if (!b) return clearInterval(timer);
+      var left = Math.max(0, q.seconds - (Date.now()/1000 - S.started)); b.style.width = (100*left/q.seconds) + "%"; }; tick(); timer = setInterval(tick, 1000); }
+  }
+  function poll(force){
+    fetch("state.json", {cache: "no-store", credentials: "same-origin"}).then(function(r){ return r.json(); }).then(function(d){
+      if (d.phase === "join") { location.reload(); return; }
+      var k = [d.phase, d.round, d.qn, d.me && d.me.answered, d.me && d.me.correct, d.me && d.me.score, d.question && d.question.clues && d.question.clues.length, d.me && d.me.joker, d.me && d.me.locked].join("|");
+      S = d; if (k !== key || force) { if (k.split("|").slice(0,3).join() !== String(key).split("|").slice(0,3).join()) { sel = null; order = null; } key = k;
+        var typing = document.activeElement && (document.activeElement.tagName === "INPUT"); if (!typing || force) render(); }
+    }).catch(function(){}).then(function(){ if (!force) setTimeout(poll, 1500); });
+  }
+  poll();
+})();
+</script>
+{% endif %}
+</body></html>

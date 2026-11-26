@@ -1,0 +1,99 @@
+{% extends "vibe/app.html" %}
+{% block title %}Screen adverts{% endblock %}
+{% block heading %}Screen adverts{% endblock %}
+{% block actions %}<a class="btn" href="{% url 'vibe:messages' %}">📢 Audio messages</a>{% endblock %}
+{% block head %}
+<style>
+.adgrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:1100px){.adgrid{grid-template-columns:1fr}}
+.drop{display:block;margin-top:10px;border:2px dashed #c7bcff;border-radius:14px;background:#faf8ff;padding:26px;text-align:center;cursor:pointer;transition:.15s}
+.drop.over{background:#f0ebff;border-color:var(--brand)}
+.drop .big{font-size:34px}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin-top:12px}
+.thumbs .t{position:relative;border-radius:10px;overflow:hidden;aspect-ratio:16/9;background:#111;border:2px solid transparent;cursor:pointer}
+.thumbs .t img,.thumbs .t video{width:100%;height:100%;object-fit:cover}
+.thumbs .t.on{border-color:var(--brand)}
+.thumbs .t .k{position:absolute;left:6px;bottom:6px;font-size:10px;background:rgba(0,0,0,.6);color:#fff;border-radius:4px;padding:1px 5px}
+.thumbs .t input{position:absolute;top:6px;left:6px}
+.fld{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:12px}
+.fld label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:#344054}
+.days label{display:inline-flex;align-items:center;gap:4px;margin-right:10px;font-size:13px}
+.ad{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #f0f2f6}
+.ad .pv{width:120px;aspect-ratio:16/9;border-radius:9px;background:#111;overflow:hidden;flex:none}
+.ad .pv iframe{width:400%;height:400%;transform:scale(.25);transform-origin:0 0;border:0;pointer-events:none}
+.step{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--brand);color:#fff;font-size:12px;font-weight:700;margin-right:6px}
+</style>
+{% endblock %}
+{% block content %}
+<div class="adgrid">
+<form class="card" method="post" enctype="multipart/form-data" id="adform">{% csrf_token %}
+  <h2>Create a screen advert</h2>
+  <p class="small muted" style="margin-top:-6px">Upload images or videos (or pick ones you've uploaded before). They show full screen on your venue TVs every few minutes, between whatever else is on.</p>
+  <div><span class="step">1</span><b>Your advert</b></div>
+  <label class="drop" id="drop"><input type="file" name="files" id="files" multiple accept="image/*,video/mp4,video/quicktime,video/webm" hidden>
+    <div class="big">⬆️</div><b>Drop images or videos here</b><div class="small muted">or click to choose · JPG/PNG 1920×1080 · MP4 video</div></label>
+  <div class="thumbs" id="newthumbs"></div>
+  {% if media %}<details style="margin-top:12px"><summary class="small"><b>…or pick from your media library</b></summary>
+    <div class="thumbs">{% for m in media %}<label class="t" title="{{ m.name }}">
+      {% if m.kind == "video" %}<video src="{% url 'vibe:media_file' m.pk %}" muted preload="metadata"></video>{% else %}<img src="{% url 'vibe:media_file' m.pk %}" alt="" loading="lazy">{% endif %}
+      <input type="checkbox" name="media" value="{{ m.pk }}" onchange="this.parentNode.classList.toggle('on',this.checked)"><span class="k">{{ m.kind }}</span></label>{% endfor %}</div></details>{% endif %}
+
+  <div style="margin-top:18px"><span class="step">2</span><b>When it shows</b></div>
+  <div class="fld">
+    <label>Name<input name="name" placeholder="e.g. Christmas menu"></label>
+    {% if pick_group %}<label>Customer<select name="group">{% for g in groups %}<option value="{{ g.pk }}">{{ g.name }}</option>{% endfor %}</select></label>{% endif %}
+    <label>Every<select name="every"><option value="5">5 minutes</option><option value="10" selected>10 minutes</option><option value="15">15 minutes</option><option value="20">20 minutes</option><option value="30">30 minutes</option><option value="60">hour</option></select></label>
+    <label>Each image shows for<select name="seconds"><option value="8">8 seconds</option><option value="10">10 seconds</option><option value="15" selected>15 seconds</option><option value="20">20 seconds</option><option value="30">30 seconds</option></select></label>
+    <label>From (time)<input type="time" name="start"></label><label>Until (time)<input type="time" name="end"></label>
+    <label>Start date<input type="date" name="starts_on"></label><label>End date<input type="date" name="ends_on"></label>
+  </div>
+  <div class="days" style="margin-top:10px"><span class="small muted">Days (none = every day):</span><br>{% for d, n in days %}<label><input type="checkbox" name="days" value="{{ d }}"> {{ n }}</label>{% endfor %}</div>
+
+  <div style="margin-top:18px"><span class="step">3</span><b>Where</b> <span class="small muted">(none ticked = all venues)</span></div>
+  <div class="days" style="margin-top:6px">{% for s in sites %}<label><input type="checkbox" name="sites" value="{{ s.pk }}"> {{ s.name }}</label>{% empty %}<span class="muted small">No venues yet.</span>{% endfor %}</div>
+  <div style="margin-top:18px"><button class="btn primary">🚀 Publish advert</button></div>
+</form>
+
+<div>
+  <div class="card"><h2>Live adverts</h2>
+    {% for i in interrupts %}
+    <div class="ad">
+      <div class="pv"><iframe src="{% url 'vibe:layout_preview' i.layout_id %}" loading="lazy" title="preview"></iframe></div>
+      <div style="min-width:0;flex:1"><b>{{ i.name }}</b> {% if i.active %}<span class="pill ok">live</span>{% else %}<span class="pill">paused</span>{% endif %}
+        <div class="small muted">every {{ i.every_minutes }} min · {{ i.seconds }} s{% if i.start %} · {{ i.start|time:"H:i" }}–{{ i.end|time:"H:i" }}{% endif %}{% if i.ends_on %} · until {{ i.ends_on|date:"j M" }}{% endif %}</div>
+        <div class="small muted">{% for s in i.sites.all %}{{ s.name }}{% if not forloop.last %}, {% endif %}{% empty %}All venues{% endfor %}{% if pick_group %} · {{ i.group.name }}{% endif %}</div></div>
+      <div class="row" style="flex-direction:column;align-items:stretch;gap:6px">
+        <form method="post" action="{% url 'vibe:advert_toggle' i.pk %}">{% csrf_token %}<button class="btn small" style="width:100%">{% if i.active %}Pause{% else %}Resume{% endif %}</button></form>
+        <a class="btn small" href="{% url 'vibe:interrupt_edit' i.pk %}">Edit</a><a class="btn small" href="{% url 'vibe:layout' i.layout_id %}">Design</a></div>
+    </div>
+    {% empty %}<div class="empty"><div class="big">📺</div>No adverts yet — create one on the left.</div>{% endfor %}
+  </div>
+  <div class="card"><h2>Audio messages</h2>
+    {% for m in messages_audio|slice:":6" %}<div class="ad"><div style="flex:1"><b>{{ m.name }}</b> {% if m.active %}<span class="pill ok">on</span>{% else %}<span class="pill">paused</span>{% endif %}<div class="small muted">after every {{ m.every_songs }} songs</div></div><audio controls preload="none" src="{% url 'vibe:message_file' m.pk %}" style="height:32px;width:200px"></audio></div>
+    {% empty %}<p class="muted small">No audio messages yet.</p>{% endfor %}
+    <a class="btn small" href="{% url 'vibe:message_new' %}" style="margin-top:10px">+ Add audio message</a>
+  </div>
+</div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function(){
+  var drop=document.getElementById("drop"), input=document.getElementById("files"), thumbs=document.getElementById("newthumbs");
+  function show(){
+    thumbs.innerHTML="";
+    Array.from(input.files).forEach(function(f){
+      var d=document.createElement("div"); d.className="t on";
+      var url=URL.createObjectURL(f), el=f.type.startsWith("video")?document.createElement("video"):document.createElement("img");
+      el.src=url; if(el.tagName==="VIDEO"){el.muted=true;}
+      var k=document.createElement("span"); k.className="k"; k.textContent=f.name;
+      d.appendChild(el); d.appendChild(k); thumbs.appendChild(d);
+    });
+  }
+  input.addEventListener("change",show);
+  ["dragenter","dragover"].forEach(function(ev){ drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.add("over");}); });
+  ["dragleave","drop"].forEach(function(ev){ drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.remove("over");}); });
+  drop.addEventListener("drop",function(e){ input.files=e.dataTransfer.files; show(); });
+})();
+</script>
+{% endblock %}

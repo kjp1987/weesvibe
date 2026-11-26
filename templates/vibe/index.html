@@ -1,0 +1,94 @@
+{% extends "vibe/app.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block heading %}Dashboard{% endblock %}
+{% block actions %}<a class="btn" href="{% url 'vibe:library' %}">🎵 Browse music</a><a class="btn primary" href="{% url 'vibe:site_new' %}">+ Add venue</a>{% endblock %}
+{% block head %}
+<style>
+.hero{background:linear-gradient(120deg,#1b1340,#3b1f7a 55%,#7c2d6b);color:#fff;border-radius:18px;padding:22px 26px;margin-bottom:18px;display:flex;align-items:center;gap:20px;flex-wrap:wrap;box-shadow:0 10px 30px rgba(59,31,122,.25)}
+.hero h2{margin:0;font-size:22px;letter-spacing:-.02em}
+.hero p{margin:4px 0 0;color:#d6ccff}
+.hero .stats{display:flex;gap:26px;margin-left:auto}
+.hero .stats b{display:block;font-size:26px;letter-spacing:-.02em}
+.hero .stats > div > span{font-size:12px;color:#c4b5fd}
+.hero .stats b span{font-size:inherit;color:inherit}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:16px}
+.venue{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column;color:inherit;text-decoration:none}
+.venue:hover{border-color:#c7bcff;text-decoration:none;box-shadow:0 6px 20px rgba(124,92,255,.12)}
+.venue .hd{padding:14px 16px 10px;display:flex;align-items:center;gap:10px}
+.venue .hd b{font-size:15px}
+.dot{width:10px;height:10px;border-radius:50%;background:#cbd5e1;flex:none}
+.dot.on{background:#22c55e;box-shadow:0 0 0 4px rgba(34,197,94,.15)} .dot.off{background:#ef4444;box-shadow:0 0 0 4px rgba(239,68,68,.12)}
+.np{display:flex;gap:12px;align-items:center;padding:12px 16px;background:linear-gradient(90deg,#f7f5ff,#fff);border-top:1px solid #f0edff;border-bottom:1px solid #f0edff}
+.np .art{width:48px;height:48px;border-radius:10px;background:linear-gradient(135deg,var(--brand),var(--brand2));display:grid;place-items:center;color:#fff;font-size:20px;flex:none}
+.np .t{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.np .a{color:var(--mute);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bars{display:inline-flex;gap:2px;align-items:flex-end;height:14px;margin-left:6px}
+.bars i{width:3px;background:var(--brand);border-radius:2px;animation:eq 1s ease-in-out infinite}
+.bars i:nth-child(2){animation-delay:.2s}.bars i:nth-child(3){animation-delay:.4s}
+@keyframes eq{0%,100%{height:4px}50%{height:14px}}
+.venue .ft{padding:10px 16px 14px;display:flex;gap:14px;flex-wrap:wrap;color:var(--mute);font-size:12.5px}
+.vol{height:5px;border-radius:3px;background:#eef0f5;overflow:hidden;width:90px;display:inline-block;vertical-align:middle;margin-left:4px}
+.vol i{display:block;height:100%;background:linear-gradient(90deg,var(--brand),var(--brand2))}
+.alert{color:#b42318;font-size:12.5px;padding:0 16px 10px}
+.quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:18px 0}
+.quick a{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;color:inherit;box-shadow:var(--shadow);text-decoration:none;display:flex;gap:12px;align-items:center}
+.quick a:hover{border-color:#c7bcff;text-decoration:none}
+.quick .ic{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font-size:18px;background:#f3f0ff}
+.quick b{display:block}.quick span{color:var(--mute);font-size:12.5px}
+</style>
+{% endblock %}
+{% block content %}
+<div class="hero">
+  <div><h2>Good {% now "G" as h %}{% if h|add:"0" < 12 %}morning{% elif h|add:"0" < 18 %}afternoon{% else %}evening{% endif %}{% if request.user.first_name %}, {{ request.user.first_name }}{% endif %} 👋</h2>
+    <p>Music, adverts and screens across every venue — live.</p></div>
+  <div class="stats">
+    <div><b>{{ n_sites }}</b><span>Venues</span></div>
+    <div><b><span id="vb-on">{{ n_online }}</span>/{{ n_players }}</b><span>Players online</span></div>
+    <div><b id="vb-al">{{ n_alerts }}</b><span>Need attention</span></div>
+  </div>
+</div>
+
+<div class="quick">
+  <a href="{% url 'vibe:library' %}"><span class="ic">🎵</span><span><b>Browse music</b><span>Search and preview the library</span></span></a>
+  <a href="{% url 'vibe:library' %}?kind=video"><span class="ic">🎬</span><span><b>Music videos</b><span>Videos with sound for screens</span></span></a>
+  <a href="{% url 'vibe:adverts' %}"><span class="ic">📣</span><span><b>Create an advert</b><span>Image or video on every screen</span></span></a>
+  <a href="{% url 'vibe:schedules' %}"><span class="ic">🗓️</span><span><b>Schedules</b><span>The week at every venue</span></span></a>
+</div>
+
+<div class="vgrid" id="vb-grid">
+{% for r in rows %}
+  <a class="venue" href="{% url 'vibe:site' r.id %}" data-site="{{ r.id }}">
+    <div class="hd"><span class="dot {% if r.total and r.online == r.total %}on{% elif r.total %}off{% endif %}"></span><span><b>{{ r.name }}</b><div class="small muted">{{ r.group }}</div></span>
+      <span style="margin-left:auto" class="pill {% if r.total and r.online == r.total %}ok{% elif r.total %}bad{% endif %}">{{ r.online }}/{{ r.total }} online</span></div>
+    {% with p=r.players.0 %}
+    <div class="np"><div class="art">{% if p.playing.kind == "video" %}🎬{% elif p.playing.kind == "message" %}📢{% else %}♪{% endif %}</div>
+      <div style="min-width:0"><div class="t">{% if p.online and p.playing.title %}{{ p.playing.title }}<span class="bars"><i></i><i></i><i></i></span>{% elif p and not p.online %}Offline{% else %}{{ p.state|default:"Not playing"|capfirst }}{% endif %}</div>
+      <div class="a">{% if p.online %}{{ p.playing.artist|default:"" }}{% elif p.last_seen %}last seen {{ p.last_seen|slice:":16"|cut:"T" }}{% endif %}</div></div></div>
+    <div class="ft"><span>🗓 {{ r.block|default:"No block now" }}</span><span>🎧 {{ r.playlist|default:"—" }}</span>
+      {% if p.volume is not None %}<span>🔊 {{ p.volume }}%<span class="vol"><i style="width:{{ p.volume }}%"></i></span></span>{% endif %}</div>
+    {% endwith %}
+    {% for a in r.alerts %}<div class="alert">⚠ {{ a }}</div>{% endfor %}
+  </a>
+{% empty %}
+  <div class="card empty" style="grid-column:1/-1"><div class="big">🎶</div><b>No venues yet</b><p>Add your first venue, plug in a WEESvibe Player and pick some music.</p><a class="btn primary" href="{% url 'vibe:site_new' %}">+ Add venue</a></div>
+{% endfor %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+setInterval(function(){
+  fetch("{% url 'vibe:dashboard_json' %}",{cache:"no-store"}).then(function(r){return r.json();}).then(function(d){
+    var on=0, al=0;
+    d.sites.forEach(function(s){
+      on+=s.online; if(s.alerts.length) al++;
+      var el=document.querySelector('[data-site="'+s.id+'"]'); if(!el) return;
+      var p=s.players[0]||{}, t=el.querySelector('.np .t'), a=el.querySelector('.np .a');
+      if(t){ t.textContent = (p.playing&&p.playing.title) ? p.playing.title : (p.state||"Not playing"); }
+      if(a){ a.textContent = (p.playing&&p.playing.artist)||""; }
+      var dot=el.querySelector('.dot'); if(dot) dot.className='dot '+(s.total&&s.online===s.total?'on':(s.total?'off':''));
+    });
+    document.getElementById('vb-on').textContent=on; document.getElementById('vb-al').textContent=al;
+  }).catch(function(){});
+},15000);
+</script>
+{% endblock %}

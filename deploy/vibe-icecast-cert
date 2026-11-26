@@ -1,0 +1,11 @@
+#!/bin/bash
+# Copy Caddy's vibe-live.wees.uk certificate for Icecast; restart Icecast only if it changed.
+set -e
+NEW=$(mktemp)
+cat "/var/lib/caddy/.local/share/caddy/certificates/acme-v02.api.letsencrypt.org-directory/vibe-live.wees.uk/vibe-live.wees.uk.crt" "/var/lib/caddy/.local/share/caddy/certificates/acme-v02.api.letsencrypt.org-directory/vibe-live.wees.uk/vibe-live.wees.uk.key" > "$NEW"
+if ! cmp -s "$NEW" /etc/icecast2/vibe-live.pem; then
+  install -m 640 -o root -g icecast "$NEW" /etc/icecast2/vibe-live.pem
+  systemctl try-restart vibe-icecast.service
+  echo "vibe-live certificate updated for Icecast"
+fi
+rm -f "$NEW"

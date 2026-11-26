@@ -1,0 +1,67 @@
+{% extends "vibe/app.html" %}
+{% block title %}Now playing{% endblock %}
+{% block heading %}Now playing{% endblock %}
+{% block head %}
+<style>
+.zgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px}
+.zone{background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
+.zone .top2{background:linear-gradient(135deg,#1b1340,#3b1f7a);color:#fff;padding:18px;display:flex;gap:14px;align-items:center}
+.zone .art{width:72px;height:72px;border-radius:14px;background:linear-gradient(135deg,var(--brand),var(--brand2));display:grid;place-items:center;font-size:30px;flex:none;box-shadow:0 8px 20px rgba(0,0,0,.3)}
+.zone .t{font-size:17px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.zone .a{color:#d6ccff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.zone .w{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:#a78bfa;margin-bottom:4px}
+.zone .ctl{padding:14px 18px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.zone input[type=range]{flex:1;min-width:140px;accent-color:var(--brand)}
+.zone .meta{padding:0 18px 14px;color:var(--mute);font-size:12.5px;display:flex;gap:12px;flex-wrap:wrap}
+.zone .msg{padding:0 18px 16px;display:flex;flex-wrap:wrap;gap:6px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;background:#94a3b8}.dot.on{background:#22c55e}.dot.off{background:#ef4444}
+.toast{position:fixed;right:24px;bottom:24px;background:#111827;color:#fff;padding:10px 16px;border-radius:10px;display:none;z-index:50}
+</style>
+{% endblock %}
+{% block content %}
+<div class="zgrid">
+{% for z in zones %}
+  <div class="zone" data-site="{{ z.site.pk }}" data-player="{{ z.pk }}">
+    <div class="top2"><div class="art">{% if z.p.playing.kind == "video" %}🎬{% elif z.p.playing.kind == "message" %}📢{% elif z.p.playing.kind == "stream" %}📡{% else %}♪{% endif %}</div>
+      <div style="min-width:0"><div class="w"><span class="dot {% if z.p.online %}on{% else %}off{% endif %}"></span>{{ z.site.name }} · {{ z.p.name }}{% if z.p.zone %} · {{ z.p.zone }}{% endif %}</div>
+        <div class="t">{% if z.p.online %}{{ z.p.playing.title|default:z.p.state|capfirst }}{% else %}Offline{% endif %}</div><div class="a">{{ z.p.playing.artist|default:"" }}</div></div></div>
+    <div class="ctl">
+      <button class="btn small" data-cmd="skip">⏭ Skip</button>
+      <button class="btn small" data-block>🚫 Block song</button>
+      <button class="btn small" data-block-artist>🚫 Artist</button>
+      <span title="Volume">🔊</span><input type="range" min="0" max="100" value="{{ z.p.volume|default:50 }}" data-vol><b class="small" data-vtxt>{{ z.p.volume|default:"–" }}%</b>
+    </div>
+    <div class="meta"><span>🗓 {{ z.p.block|default:"no block" }}</span>{% if z.p.override %}<span>⏩ {{ z.p.override }}</span>{% endif %}<span>📺 {{ z.p.screen|default:"screen off" }}</span></div>
+    {% if z.messages %}<div class="msg"><span class="small muted" style="width:100%">Instant play:</span>{% for m in z.messages %}<button class="btn small" data-msg="{{ m.pk }}">📢 {{ m.name }}</button>{% endfor %}</div>{% endif %}
+  </div>
+{% empty %}<div class="card empty" style="grid-column:1/-1"><div class="big">🎧</div>No players yet. Add a venue and install a WEESvibe Player.</div>{% endfor %}
+</div>
+<div class="toast" id="toast"></div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function(){
+  var csrf="{{ csrf_token }}";
+  function toast(t){ var e=document.getElementById("toast"); e.textContent=t; e.style.display="block"; clearTimeout(e._t); e._t=setTimeout(function(){e.style.display="none";},2600); }
+  function post(url, data){ return fetch(url,{method:"POST",headers:{"X-CSRFToken":csrf,"X-Requested-With":"fetch","Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams(data)}).then(function(r){return r.json();}); }
+  document.querySelectorAll(".zone").forEach(function(z){
+    var site=z.dataset.site, player=z.dataset.player, t=null;
+    z.addEventListener("click",function(e){
+      var b=e.target.closest("button"); if(!b) return;
+      if(b.dataset.cmd) post("/vibe/sites/"+site+"/control/",{kind:b.dataset.cmd,player:player}).then(function(){toast("Sent — the player acts within 15 seconds.");});
+      if(b.dataset.msg) post("/vibe/sites/"+site+"/control/",{kind:"message",message:b.dataset.msg,player:player}).then(function(){toast("Message queued.");});
+      if(b.hasAttribute("data-block-artist") && confirm("Block EVERY song by this artist at all your venues?")){
+        post("{% url 'vibe:block' %}",{player:player,what:"artist"}).then(function(d){ toast(d.error||("Blocked: "+d.blocked)); });
+      }
+      if(b.hasAttribute("data-block") && confirm("Block this song at all your venues? It's skipped now and never plays again (you can unblock it).")){
+        post("{% url 'vibe:block' %}",{player:player}).then(function(d){ toast(d.error||("Blocked: "+d.blocked)); });
+      }
+    });
+    var r=z.querySelector("[data-vol]"), txt=z.querySelector("[data-vtxt]");
+    r.addEventListener("input",function(){ txt.textContent=r.value+"%"; clearTimeout(t); t=setTimeout(function(){
+      post("/vibe/sites/"+site+"/control/",{kind:"volume",volume:r.value,player:player}).then(function(){toast("Volume "+r.value+"% sent.");}); },500); });
+  });
+  setTimeout(function(){ if(!document.activeElement || document.activeElement.type!=="range") location.reload(); }, 20000);
+})();
+</script>
+{% endblock %}

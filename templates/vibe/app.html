@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}WEESvibe{% endblock %} · WEESvibe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --side:#0f1522; --side2:#161e2e; --side-ink:#c9d3e3; --side-mute:#7c8aa3; --side-line:#222c3f;
+  --brand:#7c5cff; --brand2:#ff4f9a; --accent:#14b8a6;
+  --bg:#f4f6fb; --card:#ffffff; --ink:#111827; --mute:#6b7280; --line:#e6e9f0;
+  --ok:#16a34a; --warn:#d97706; --bad:#dc2626; --radius:14px;
+  --shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.45}
+a{color:var(--brand);text-decoration:none}
+a:hover{text-decoration:underline}
+.app{display:grid;grid-template-columns:248px 1fr;min-height:100vh}
+/* sidebar */
+.side{background:linear-gradient(180deg,var(--side),#0b101a);color:var(--side-ink);position:sticky;top:0;height:100vh;overflow-y:auto;padding:18px 12px 24px}
+.logo{display:flex;align-items:center;gap:10px;padding:4px 10px 18px;font-weight:800;font-size:19px;letter-spacing:-.02em;color:#fff}
+.logo .mk{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,var(--brand),var(--brand2));display:grid;place-items:center;box-shadow:0 6px 18px rgba(124,92,255,.35)}
+.logo .mk svg{width:18px;height:18px}
+.logo small{display:block;font-size:10px;font-weight:600;letter-spacing:.14em;color:var(--side-mute);text-transform:uppercase}
+.sec{font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--side-mute);padding:16px 12px 6px}
+.side a.nl{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:9px;color:var(--side-ink);font-weight:500;text-decoration:none;margin:1px 0}
+.side a.nl svg{width:17px;height:17px;flex:none;opacity:.8}
+.side a.nl:hover{background:var(--side2);color:#fff}
+.side a.nl.on{background:linear-gradient(90deg,rgba(124,92,255,.28),rgba(124,92,255,.08));color:#fff;box-shadow:inset 3px 0 0 var(--brand)}
+.side a.nl .b{margin-left:auto;font-size:11px;background:var(--side2);border-radius:999px;padding:1px 8px;color:var(--side-ink)}
+.orgsw{margin:4px 4px 6px;padding:10px;border:1px solid var(--side-line);border-radius:10px;background:var(--side2)}
+.orgsw label{display:block;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--side-mute);margin-bottom:5px}
+.orgsw select{width:100%;background:#0b101a;color:#fff;border:1px solid var(--side-line);border-radius:7px;padding:6px}
+.orgsw .role{font-size:11px;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--brand),var(--brand2));border-radius:999px;padding:2px 9px}
+.side .foot{margin-top:22px;border-top:1px solid var(--side-line);padding-top:12px}
+/* main */
+.main{min-width:0}
+.top{display:flex;align-items:center;gap:14px;padding:14px 28px;background:rgba(244,246,251,.85);backdrop-filter:blur(8px);position:sticky;top:0;z-index:5;border-bottom:1px solid var(--line)}
+.top h1{font-size:20px;margin:0;letter-spacing:-.01em}
+.top .sp{flex:1}
+.top .user{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:13px}
+.top .av{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;display:grid;place-items:center;font-weight:700;font-size:12px}
+.burger{display:none;border:0;background:none;font-size:22px;cursor:pointer}
+.page{padding:24px 28px 48px;max-width:1500px}
+/* components (also used by older WEESvibe pages) */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;margin-bottom:16px;box-shadow:var(--shadow)}
+.card h2{font-size:15px;margin:0 0 12px;letter-spacing:-.005em}
+.card h3{font-size:14px;margin:14px 0 8px}
+h1{font-size:22px;margin:0 0 4px;letter-spacing:-.015em}
+.sub{color:var(--mute);margin:0 0 16px}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.muted{color:var(--mute)} .small{font-size:12.5px} .mono{font-family:ui-monospace,Menlo,monospace}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn:hover{border-color:#c9cfdb;text-decoration:none}
+.btn.primary{background:linear-gradient(135deg,var(--brand),#6246ea);border-color:transparent;color:#fff;box-shadow:0 4px 14px rgba(124,92,255,.3)}
+.btn.small{padding:5px 10px;font-size:12.5px;border-radius:8px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.pill{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 9px;border-radius:999px;background:#eef1f6;color:#475467}
+.pill.ok{background:#e8f7ee;color:#15803d} .pill.bad{background:#fdecec;color:#b42318} .pill.warn{background:#fff4e5;color:#b45309}
+.chip{display:inline-block;font-size:11.5px;padding:1px 8px;border-radius:6px;background:#f1f3f8;color:#475467}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:18px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow)}
+.tile .n{font-size:26px;font-weight:800;letter-spacing:-.02em}
+.tile .l{color:var(--mute);font-size:12.5px;font-weight:500}
+.tile.ok .n{color:var(--ok)} .tile.warn .n{color:var(--warn)} .tile.bad .n{color:var(--bad)}
+table{width:100%;border-collapse:collapse}
+th{font-size:11.5px;font-weight:600;color:var(--mute);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);text-transform:uppercase;letter-spacing:.04em}
+td{padding:9px 10px;border-bottom:1px solid #f0f2f6;vertical-align:middle}
+tr:last-child td{border-bottom:0}
+input,select,textarea{font:inherit;border:1px solid #d5dae3;border-radius:9px;padding:7px 10px;background:#fff;color:var(--ink)}
+input:focus,select:focus,textarea:focus{outline:2px solid rgba(124,92,255,.35);border-color:var(--brand)}
+label{font-weight:500}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.msgs{list-style:none;padding:0;margin:0 0 16px}
+.msgs li{background:#ecfdf3;border:1px solid #b7ebc8;color:#14532d;border-radius:10px;padding:10px 14px;margin-bottom:8px}
+.msgs li.error{background:#fdecec;border-color:#f5c2c2;color:#7f1d1d}
+.errorlist{color:var(--bad);margin:4px 0;padding-left:16px}
+.empty{text-align:center;padding:36px 16px;color:var(--mute)}
+.empty .big{font-size:34px;margin-bottom:6px}
+@media(max-width:900px){
+  .app{grid-template-columns:1fr}
+  .side{position:fixed;left:-260px;width:248px;z-index:20;transition:left .2s}
+  .side.open{left:0}
+  .burger{display:block}
+  .page{padding:18px 16px 40px}
+}
+</style>
+{% block head %}{% endblock %}
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-home" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 8.5v7l6-3.5z" fill="currentColor"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="16" r="3" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 10l6-3v10l-6-3z" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="2" d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+  <symbol id="i-mega" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M3 11v2a1 1 0 0 0 1 1h3l6 4V6L7 10H4a1 1 0 0 0-1 1zM16 8a5 5 0 0 1 0 8"/></symbol>
+  <symbol id="i-ad" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path stroke="currentColor" stroke-width="2" d="M7 15l2.5-6 2.5 6M7.8 13h3.4M15 9v6h1.5a1.5 1.5 0 0 0 1.5-1.5v-3A1.5 1.5 0 0 0 16.5 9z"/></symbol>
+  <symbol id="i-screen" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path stroke="currentColor" stroke-width="2" d="M8 21h8M12 17v4"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/></symbol>
+  <symbol id="i-img" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="9" r="2" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" d="M21 16l-5-5-9 9"/></symbol>
+  <symbol id="i-radio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2" fill="currentColor"/><path fill="none" stroke="currentColor" stroke-width="2" d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19 5a10 10 0 0 1 0 14M5 19A10 10 0 0 1 5 5"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M9 12l2 2 4-4M12 3l7 3v6c0 4.5-3 7.7-7 9-4-1.3-7-4.5-7-9V6z"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path stroke="currentColor" stroke-width="2" d="M7 11h.01M11 11h6M7 15h10"/></symbol>
+  <symbol id="i-org" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M3 21h18M5 21V7l7-4 7 4v14M9 9h.01M15 9h.01M9 13h.01M15 13h.01M10 21v-4h4v4"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" d="M2 20c0-3.5 3-6 7-6s7 2.5 7 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.4.6 4 2.8 4 6"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" d="M11 12l9-9M17 6l3 3M15 8l2 2"/></symbol>
+  <symbol id="i-game" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="11" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><path stroke="currentColor" stroke-width="2" d="M7 11v3M5.5 12.5h3"/><circle cx="16" cy="11.5" r="1" fill="currentColor"/><circle cx="18" cy="14" r="1" fill="currentColor"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M15 18l-6-6 6-6"/></symbol>
+</svg>
+<div class="app">
+  <aside class="side" id="side">
+    <a class="logo" href="{% url 'vibe:index' %}" style="text-decoration:none"><span class="mk"><svg viewBox="0 0 24 24"><path fill="#fff" d="M4 15c1.5-6 3-6 4.5 0S11.5 21 13 9s3-6 4.5 0 2.5 3 2.5 3" stroke="#fff" stroke-width="1.8" fill-opacity="0"/></svg></span><span>WEESvibe<small>Music · Ads · Screens</small></span></a>
+    {% with n=request.resolver_match.url_name %}
+    {% if request.vibe.wees %}
+    <form class="orgsw" method="post" action="{% url 'vibe:org_switch' %}">{% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <label>Viewing</label>
+      <select name="org" onchange="this.form.submit()">
+        <option value="">All organisations</option>
+        {% for g in request.vibe.org_choices %}<option value="{{ g.pk }}"{% if g.pk == request.vibe.org_id %} selected{% endif %}>{{ g.name }}{% if "vibe" not in g.modules %} (no licence){% endif %}</option>{% endfor %}
+      </select>
+    </form>
+    {% elif request.vibe %}
+    <div class="orgsw"><label>{{ request.user.org.name|default:"Your organisation" }}</label><span class="role">{{ request.vibe.role_label }}</span></div>
+    {% endif %}
+    {% if request.vibe.wees %}
+    <div class="sec">WEES</div>
+    <a class="nl{% if n == 'orgs' %} on{% endif %}" href="{% url 'vibe:orgs' %}"><svg><use href="#i-org"/></svg>All organisations</a>
+    <a class="nl{% if n == 'licences' or n == 'licence_edit' %} on{% endif %}" href="{% url 'vibe:licences' %}"><svg><use href="#i-key"/></svg>Licences</a>
+    {% endif %}
+    <div class="sec">Overview</div>
+    <a class="nl{% if n == 'index' %} on{% endif %}" href="{% url 'vibe:index' %}"><svg><use href="#i-home"/></svg>Dashboard</a>
+    <a class="nl{% if n == 'now' %} on{% endif %}" href="{% url 'vibe:now' %}"><svg><use href="#i-play"/></svg>Now playing</a>
+    <a class="nl{% if n == 'site' or n == 'site_new' or n == 'site_edit' or n == 'venues' %} on{% endif %}" href="{% url 'vibe:venues' %}"><svg><use href="#i-pin"/></svg>Venues &amp; zones</a>
+    <a class="nl{% if n == 'schedules' %} on{% endif %}" href="{% url 'vibe:schedules' %}"><svg><use href="#i-cal"/></svg>Schedules</a>
+    <div class="sec">Music</div>
+    <a class="nl{% if nav == 'music' %} on{% endif %}" href="{% url 'vibe:library' %}"><svg><use href="#i-music"/></svg>Browse music</a>
+    <a class="nl{% if nav == 'videos' %} on{% endif %}" href="{% url 'vibe:library' %}?kind=video"><svg><use href="#i-video"/></svg>Music videos</a>
+    <a class="nl{% if n == 'playlists' or n == 'playlist' or n == 'playlist_new' or n == 'playlist_rebuild' %} on{% endif %}" href="{% url 'vibe:playlists' %}"><svg><use href="#i-list"/></svg>Playlists</a>
+    <a class="nl{% if n == 'streams' %} on{% endif %}" href="{% url 'vibe:streams' %}"><svg><use href="#i-radio"/></svg>Live radio &amp; streams</a>
+    <a class="nl{% if n == 'blocked' %} on{% endif %}" href="{% url 'vibe:blocked' %}"><svg><use href="#i-check"/></svg>Blocked songs</a>
+    <div class="sec">Messages &amp; adverts</div>
+    <a class="nl{% if n == 'adverts' %} on{% endif %}" href="{% url 'vibe:adverts' %}"><svg><use href="#i-ad"/></svg>Screen adverts</a>
+    <a class="nl{% if n == 'messages' or n == 'message_new' or n == 'message_edit' %} on{% endif %}" href="{% url 'vibe:messages' %}"><svg><use href="#i-mega"/></svg>Audio messages</a>
+    <div class="sec">Entertainment</div>
+    <a class="nl{% if n == 'games' or n == 'game' or n == 'game_new' or n == 'run' or n == 'ticketbook' or n == 'ticketbook_new' %} on{% endif %}" href="{% url 'vibe:games' %}"><svg><use href="#i-game"/></svg>Games &amp; bingo</a>
+    <div class="sec">Screens</div>
+    <a class="nl{% if n == 'layouts' or n == 'layout' %} on{% endif %}" href="{% url 'vibe:layouts' %}"><svg><use href="#i-screen"/></svg>Layouts</a>
+    <a class="nl{% if n == 'campaign' or n == 'campaign_new' or n == 'interrupt_new' or n == 'interrupt_edit' %} on{% endif %}" href="{% url 'vibe:layouts' %}#campaigns"><svg><use href="#i-layers"/></svg>Campaigns &amp; interrupts</a>
+    <a class="nl{% if n == 'media' %} on{% endif %}" href="{% url 'vibe:media' %}"><svg><use href="#i-img"/></svg>Media library</a>
+    <div class="sec">Reports</div>
+    <a class="nl{% if n == 'history' %} on{% endif %}" href="{% url 'vibe:history' %}"><svg><use href="#i-chart"/></svg>Play history</a>
+    <a class="nl{% if n == 'proof' or n == 'proof_all' %} on{% endif %}" href="{% url 'vibe:proof_all' %}"><svg><use href="#i-check"/></svg>Proof of play</a>
+    <div class="sec">Setup</div>
+    <a class="nl{% if n == 'setup' %} on{% endif %}" href="{% url 'vibe:setup' %}"><svg><use href="#i-box"/></svg>Players &amp; hardware</a>
+    {% if request.vibe.can_users and request.vibe.org_id %}<a class="nl{% if n == 'licence' %} on{% endif %}" href="{% url 'vibe:licence' %}"><svg><use href="#i-key"/></svg>Licence &amp; plan</a>{% endif %}
+    {% if request.vibe.can_users %}<a class="nl{% if n == 'users' or n == 'user_new' or n == 'user_edit' %} on{% endif %}" href="{% url 'vibe:users' %}"><svg><use href="#i-users"/></svg>Users &amp; access</a>{% endif %}
+    <div class="foot">{% if not request.vibe.vibe_only %}<a class="nl" href="/"><svg><use href="#i-back"/></svg>Back to WSS</a>{% endif %}<a class="nl" href="/account/"><svg><use href="#i-users"/></svg>My account</a><form method="post" action="/logout/" style="margin:0">{% csrf_token %}<button class="nl" style="background:none;border:0;width:100%;cursor:pointer;font:inherit"><svg><use href="#i-back"/></svg>Sign out</button></form></div>
+    {% endwith %}
+  </aside>
+  <div class="main">
+    <header class="top">
+      <button class="burger" onclick="document.getElementById('side').classList.toggle('open')" aria-label="Menu">☰</button>
+      <h1>{% block heading %}{% endblock %}</h1>
+      <span class="sp"></span>
+      {% block actions %}{% endblock %}
+      <span class="user"><span class="av">{{ request.user.get_username|slice:":1"|upper }}</span><span>{{ request.user.get_username }}{% if request.vibe %} <span class="pill">{{ request.vibe.role_label }}</span>{% endif %}</span></span>
+    </header>
+    <div class="page">
+      {% if messages %}<ul class="msgs">{% for m in messages %}<li class="{{ m.tags }}">{{ m }}</li>{% endfor %}</ul>{% endif %}
+      {% block content %}{% endblock %}
+    </div>
+  </div>
+</div>
+{% block scripts %}{% endblock %}
+</body>
+</html>

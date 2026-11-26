@@ -1,0 +1,12 @@
+{% extends "vibe/app.html" %}{% block title %}Live streams · WEESvibe{% endblock %}{% block content %}
+<h1>Live streams</h1><p class="sub"><b>Audio</b> streams (e.g. Koast Radio) can replace a venue's playlist in a schedule block — the playlist is the fallback if the stream drops. <b>Video</b> streams (HLS <code>.m3u8</code>, MP4, or RTSP cameras) go in a screen zone.</p>
+
+<div class="card"><table>
+  <tr><th>Name</th><th>Type</th><th>URL</th><th>For</th><th></th></tr>
+  {% for s in items %}<tr><td>{{ s.name }}</td><td>{{ s.get_kind_display }}</td><td class="small mono" style="word-break:break-all">{{ s.url }}</td>
+  <td>{% if s.group %}{{ s.group.name }}{% else %}<span class="pill ok">WEES</span>{% endif %}</td>
+  <td><form method="post" action="{% url 'vibe:stream_delete' s.pk %}" onsubmit="return confirm('Delete?')">{% csrf_token %}<button class="btn small">Delete</button></form></td></tr>
+  {% empty %}<tr><td colspan="5" class="muted">No streams yet.</td></tr>{% endfor %}
+</table></div>
+<div class="card" style="max-width:640px"><h2>Add a stream</h2><form method="post">{% csrf_token %}{{ form.as_p }}<button class="btn primary">Add</button></form></div>
+{% endblock %}

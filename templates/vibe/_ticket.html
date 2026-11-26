@@ -1,0 +1,23 @@
+<div class="tk tk-{{ t.kind }}">
+{% if t.kind == "musicbingo" %}
+  <div class="tkg mus">{% for row in t.grid %}{% for c in row %}<div class="c{% if c.hit %} hit{% endif %}"><b>{{ c.title|truncatechars:34 }}</b><span>{{ c.artist|truncatechars:26 }}</span></div>{% endfor %}{% endfor %}</div>
+{% elif t.kind == "bingo75" %}
+  <div class="tkg b75"><div class="h">B</div><div class="h">I</div><div class="h">N</div><div class="h">G</div><div class="h">O</div>
+  {% for row in t.grid %}{% for c in row %}<div class="c{% if c.hit %} hit{% endif %}">{% if c.n == 0 %}★{% else %}{{ c.n }}{% endif %}</div>{% endfor %}{% endfor %}</div>
+{% else %}
+  <div class="tkg b90">{% for row in t.grid %}{% for c in row %}<div class="c{% if not c %} blank{% elif c.hit %} hit{% endif %}">{% if c %}{{ c.n }}{% endif %}</div>{% endfor %}{% endfor %}</div>
+{% endif %}
+</div>
+<style>
+.tkg{display:grid;gap:3px}
+.tkg .c{border:1.5px solid #1f2937;border-radius:5px;display:grid;place-items:center;font-weight:800;font-size:17px;aspect-ratio:1;background:#fff;color:#111}
+.tkg.b90{grid-template-columns:repeat(9,1fr);max-width:420px}
+.tkg.b90 .blank{background:repeating-linear-gradient(45deg,#eef0f6,#eef0f6 4px,#fff 4px,#fff 8px);border-color:#cfd5e1}
+.tkg.b75{grid-template-columns:repeat(5,1fr);max-width:300px}
+.tkg.b75 .h{font-weight:900;text-align:center;color:#7c5cff;font-size:18px}
+.tkg.mus{grid-template-columns:repeat(5,1fr);max-width:620px}
+.tkg.mus .c{aspect-ratio:auto;min-height:64px;padding:5px;font-size:11px;text-align:center;line-height:1.15;display:flex;flex-direction:column;justify-content:center}
+.tkg.mus .c span{font-weight:500;color:#555;font-size:10px;margin-top:2px}
+.tkg .c.hit{background:#ff4f9a;border-color:#ff4f9a;color:#fff}
+.tkg.mus .c.hit span{color:#fde}
+</style>

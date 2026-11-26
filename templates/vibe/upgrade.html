@@ -1,0 +1,12 @@
+{% extends "vibe/app.html" %}
+{% block title %}Not in your plan{% endblock %}
+{% block heading %}{{ feature }}{% endblock %}
+{% block content %}
+<div class="card" style="max-width:640px;text-align:center;padding:36px">
+  <div style="font-size:44px">✨</div>
+  <h2 style="font-size:20px">{{ feature }} isn't in your plan</h2>
+  <p class="muted">You're on <b>{{ licence.plan_name|default:"no plan" }}</b>. Upgrade to unlock {{ feature|lower }} at every venue.</p>
+  <p><a class="btn primary" href="mailto:sales@wees.uk?subject=WEESvibe%20upgrade">Talk to WEES about upgrading</a>
+     <a class="btn" href="{% url 'vibe:licence' %}">See my licence</a></p>
+</div>
+{% endblock %}

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>WEESvibe Screen</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#000;cursor:none;font-family:"Inter","DejaVu Sans",system-ui,sans-serif}
+  #stage{position:absolute;inset:0;overflow:hidden}
+  .canvas{position:absolute;left:50%;top:50%;transform-origin:0 0;background:#000;overflow:hidden}
+  .region{position:absolute;overflow:hidden}
+  .w{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .w img,.w video{width:100%;height:100%;object-fit:cover}
+  .w.contain img,.w.contain video{object-fit:contain}
+  .w iframe{width:100%;height:100%;border:0;background:#fff}
+  .txt{width:100%;padding:3%;box-sizing:border-box;white-space:pre-wrap;line-height:1.2}
+  .ticker{width:100%;height:100%;display:flex;align-items:center;white-space:nowrap;overflow:hidden}
+  .ticker span{display:inline-block;padding-left:100%;animation:tick linear infinite}
+  @keyframes tick{to{transform:translateX(-100%)}}
+  .clock{text-align:center;font-variant-numeric:tabular-nums}
+  .clock .t{font-weight:800;line-height:1}
+  .clock .d{opacity:.8}
+  .wx{text-align:center}
+  .wx .now{font-weight:800}
+  .wx .days{display:flex;gap:6%;justify-content:center;opacity:.9;margin-top:4%}
+  .np .lab{opacity:.75;text-transform:uppercase;letter-spacing:.12em}
+  .np .ti{font-weight:800}
+  .cd .n{font-weight:800;font-variant-numeric:tabular-nums}
+  .fade{animation:fade .6s ease}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  #idle{position:absolute;inset:0;background:#000}
+</style>
+</head>
+<body>
+<div id="stage"><div id="idle"></div></div>
+<script src="hls.min.js"></script>
+<script src="screen.js"></script>
+</body>
+</html>

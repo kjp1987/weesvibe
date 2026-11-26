@@ -1,0 +1,25 @@
+{% extends "vibe/app.html" %}
+{% block title %}All organisations{% endblock %}
+{% block heading %}All organisations{% endblock %}
+{% block content %}
+<p class="sub">Every customer. Open one to see its dashboard, venues and devices, then drill into a venue.</p>
+<div class="card" style="padding:0">
+<table>
+  <tr><th style="padding-left:20px">Organisation</th><th>Licence</th><th>Venues</th><th>Players online</th><th>Alerts</th><th>Users</th><th></th></tr>
+  {% for r in rows %}
+  <tr>
+    <td style="padding-left:20px"><b>{{ r.g.name }}</b></td>
+    <td>{% if r.licensed %}<span class="pill ok">WEESvibe</span>{% else %}<span class="pill">not licensed</span>{% endif %}</td>
+    <td>{{ r.venues }}</td>
+    <td>{% if r.players %}{% if r.online == r.players %}<span class="pill ok">{{ r.online }}/{{ r.players }}</span>{% else %}<span class="pill bad">{{ r.online }}/{{ r.players }}</span>{% endif %}{% else %}<span class="muted">—</span>{% endif %}</td>
+    <td>{% if r.alerts %}<span class="pill warn">{{ r.alerts }} venue{{ r.alerts|pluralize }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+    <td>{{ r.users }}</td>
+    <td style="white-space:nowrap">
+      <form method="post" action="{% url 'vibe:org_switch' %}" style="display:inline">{% csrf_token %}<input type="hidden" name="org" value="{{ r.g.pk }}"><input type="hidden" name="next" value="/vibe/"><button class="btn small primary">Open</button></form>
+      <form method="post" action="{% url 'vibe:org_switch' %}" style="display:inline">{% csrf_token %}<input type="hidden" name="org" value="{{ r.g.pk }}"><input type="hidden" name="next" value="/vibe/venues/"><button class="btn small">Venues</button></form>
+      <form method="post" action="{% url 'vibe:org_switch' %}" style="display:inline">{% csrf_token %}<input type="hidden" name="org" value="{{ r.g.pk }}"><input type="hidden" name="next" value="/vibe/users/"><button class="btn small">Users</button></form>
+    </td>
+  </tr>
+  {% empty %}<tr><td colspan="7"><div class="empty">No organisations.</div></td></tr>{% endfor %}
+</table></div>
+{% endblock %}

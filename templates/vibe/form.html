@@ -1,0 +1,6 @@
+{% extends "vibe/app.html" %}{% block title %}{{ title }} · WEESvibe{% endblock %}{% block content %}
+<h1>{{ title }}</h1>
+<div class="card" style="max-width:700px"><form method="post"{% if multipart %} enctype="multipart/form-data"{% endif %}>{% csrf_token %}{{ form.as_p }}
+<button class="btn primary">Save</button> <a class="btn" href="{% url back %}">Cancel</a>
+{% if can_delete %}<button class="btn" name="delete" value="1" onclick="return confirm('Delete?')" style="float:right">Delete</button>{% endif %}</form></div>
+{% endblock %}

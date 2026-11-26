@@ -1,0 +1,971 @@
+[
+ {
+  "slug": "morning-coffee",
+  "name": "Morning Coffee",
+  "description": "Gentle acoustic and soft pop to ease the first flat whites of the day.",
+  "venues": [
+   "Cafés",
+   "Restaurants",
+   "Shops",
+   "Holiday parks"
+  ],
+  "daypart": "Morning",
+  "genres": [
+   "Singer & Songwriter",
+   "Folk",
+   "Pop",
+   "Jazz"
+  ],
+  "year_from": 1995,
+  "year_to": 2026,
+  "bpm_min": 70,
+  "bpm_max": 110,
+  "clean_only": true,
+  "size": 200,
+  "video": false,
+  "emoji": "☕",
+  "video_genres": [
+   "Pop"
+  ]
+ },
+ {
+  "slug": "brunch-club",
+  "name": "Brunch Club",
+  "description": "Sunny, feel-good grooves for bottomless brunch and lazy weekend plates.",
+  "venues": [
+   "Cafés",
+   "Restaurants",
+   "Bars"
+  ],
+  "daypart": "Late morning",
+  "genres": [
+   "Pop",
+   "Disco",
+   "RnB",
+   "Vocal",
+   "House"
+  ],
+  "year_from": 1975,
+  "year_to": 2026,
+  "bpm_min": 95,
+  "bpm_max": 120,
+  "clean_only": true,
+  "size": 200,
+  "video": true,
+  "emoji": "🥂",
+  "video_genres": [
+   "Disco",
+   "House",
+   "Pop",
+   "RnB"
+  ]
+ },
+ {
+  "slug": "lunch-easy",
+  "name": "Easy Lunch",
+  "description": "Warm, familiar mid-tempo pop that keeps lunch service ticking over.",
+  "venues": [
+   "Pubs",
+   "Cafés",
+   "Restaurants",
+   "Shops"
+  ],
+  "daypart": "Lunch",
+  "genres": [
+   "Pop",
+   "Singer & Songwriter",
+   "Alternative",
+   "RnB"
+  ],
+  "year_from": 1990,
+  "year_to": 2026,
+  "bpm_min": 85,
+  "bpm_max": 115,
+  "clean_only": true,
+  "size": 250,
+  "video": false,
+  "emoji": "🥪",
+  "video_genres": [
+   "Pop",
+   "RnB"
+  ]
+ },
+ {
+  "slug": "classic-pub",
+  "name": "Classic Pub",
+  "description": "Warm, relaxed indie and pop classics (about 95 BPM): the everyday pub sound.",
+  "venues": [
+   "Pubs"
+  ],
+  "daypart": "Afternoon",
+  "genres": [
+   "Rock",
+   "Alternative",
+   "Pop",
+   "New Wave"
+  ],
+  "year_from": 1965,
+  "year_to": 2015,
+  "bpm_min": 85,
+  "bpm_max": 125,
+  "clean_only": false,
+  "size": 300,
+  "video": false,
+  "emoji": "🍺",
+  "video_genres": [
+   "Pop",
+   "Rock"
+  ]
+ },
+ {
+  "slug": "locals-favourites",
+  "name": "Locals' Favourites",
+  "description": "Familiar, merry, buoyant: ABBA-to-Blur sing-alongs everyone knows.",
+  "venues": [
+   "Pubs",
+   "Holiday parks"
+  ],
+  "daypart": "Afternoon",
+  "genres": [
+   "Pop",
+   "Rock",
+   "RnB",
+   "Disco",
+   "Oldies"
+  ],
+  "year_from": 1970,
+  "year_to": 2010,
+  "bpm_min": 100,
+  "bpm_max": 130,
+  "clean_only": true,
+  "size": 300,
+  "video": true,
+  "emoji": "🎤",
+  "video_genres": [
+   "Disco",
+   "Pop",
+   "RnB",
+   "Rock"
+  ]
+ },
+ {
+  "slug": "sunday-roast",
+  "name": "Sunday Roast",
+  "description": "Soulful oldies and gentle classics for long Sunday lunches.",
+  "venues": [
+   "Pubs",
+   "Restaurants"
+  ],
+  "daypart": "Sunday lunch",
+  "genres": [
+   "Oldies",
+   "Blues",
+   "Jazz",
+   "Singer & Songwriter",
+   "Folk"
+  ],
+  "year_from": 1955,
+  "year_to": 2000,
+  "bpm_min": 70,
+  "bpm_max": 115,
+  "clean_only": true,
+  "size": 200,
+  "video": false,
+  "emoji": "🍗",
+  "video_genres": [
+   "Pop",
+   "Dance"
+  ]
+ },
+ {
+  "slug": "after-work",
+  "name": "After Work",
+  "description": "Upbeat, familiar hits to lift the 5pm crowd: happy hour in a playlist.",
+  "venues": [
+   "Pubs",
+   "Bars",
+   "Restaurants"
+  ],
+  "daypart": "Early evening",
+  "genres": [
+   "Pop",
+   "Top 40",
+   "Dance",
+   "RnB"
+  ],
+  "year_from": 2005,
+  "year_to": 2026,
+  "bpm_min": 105,
+  "bpm_max": 125,
+  "clean_only": false,
+  "size": 250,
+  "video": true,
+  "emoji": "🍸",
+  "video_genres": [
+   "Chart",
+   "Dance",
+   "Pop",
+   "RnB"
+  ]
+ },
+ {
+  "slug": "dinner-date",
+  "name": "Dinner Date",
+  "description": "Low-key jazz, soul and vocals that let conversation lead.",
+  "venues": [
+   "Restaurants",
+   "Bars"
+  ],
+  "daypart": "Evening",
+  "genres": [
+   "Jazz",
+   "Vocal",
+   "Blues",
+   "RnB"
+  ],
+  "year_from": 1950,
+  "year_to": 2026,
+  "bpm_min": 60,
+  "bpm_max": 105,
+  "clean_only": true,
+  "size": 200,
+  "video": false,
+  "emoji": "🕯️",
+  "video_genres": [
+   "RnB"
+  ]
+ },
+ {
+  "slug": "cocktail-lounge",
+  "name": "Cocktail Lounge",
+  "description": "Deep, smooth house and nu-disco for stylish early evenings.",
+  "venues": [
+   "Bars",
+   "Restaurants"
+  ],
+  "daypart": "Evening",
+  "genres": [
+   "House",
+   "Disco",
+   "Ambient",
+   "Vocal"
+  ],
+  "year_from": 2000,
+  "year_to": 2026,
+  "bpm_min": 105,
+  "bpm_max": 122,
+  "clean_only": false,
+  "size": 200,
+  "video": true,
+  "emoji": "🍹",
+  "video_genres": [
+   "Disco",
+   "House"
+  ]
+ },
+ {
+  "slug": "warm-up",
+  "name": "The Warm Up",
+  "description": "Party favourites at half-throttle to build the room, or bring it down at close.",
+  "venues": [
+   "Pubs",
+   "Bars"
+  ],
+  "daypart": "Early evening",
+  "genres": [
+   "Pop",
+   "Dance",
+   "Disco",
+   "Top 40"
+  ],
+  "year_from": 1980,
+  "year_to": 2026,
+  "bpm_min": 100,
+  "bpm_max": 122,
+  "clean_only": false,
+  "size": 200,
+  "video": true,
+  "emoji": "🔥",
+  "video_genres": [
+   "Chart",
+   "Dance",
+   "Disco",
+   "Pop"
+  ]
+ },
+ {
+  "slug": "weekend-hits",
+  "name": "Weekend Hits",
+  "description": "Current chart bangers plus a few classics for peak Friday and Saturday.",
+  "venues": [
+   "Pubs",
+   "Bars"
+  ],
+  "daypart": "Late",
+  "genres": [
+   "Top 40",
+   "Hot 100",
+   "Dance",
+   "Pop"
+  ],
+  "year_from": 2015,
+  "year_to": 2026,
+  "bpm_min": 110,
+  "bpm_max": 130,
+  "clean_only": false,
+  "size": 250,
+  "video": true,
+  "emoji": "🎉",
+  "video_genres": [
+   "Chart",
+   "Dance",
+   "Pop"
+  ]
+ },
+ {
+  "slug": "ultimate-party",
+  "name": "Ultimate Party",
+  "description": "80s, 90s and 00s sing-along anthems: hands-in-the-air guaranteed.",
+  "venues": [
+   "Pubs",
+   "Bars",
+   "Holiday parks"
+  ],
+  "daypart": "Late",
+  "genres": [
+   "Pop",
+   "Dance",
+   "Disco",
+   "Rock",
+   "Oldies"
+  ],
+  "year_from": 1978,
+  "year_to": 2010,
+  "bpm_min": 110,
+  "bpm_max": 132,
+  "clean_only": false,
+  "size": 300,
+  "video": true,
+  "emoji": "🪩",
+  "video_genres": [
+   "Dance",
+   "Disco",
+   "Pop",
+   "Rock"
+  ]
+ },
+ {
+  "slug": "fresh-hits",
+  "name": "Fresh Hits",
+  "description": "Brand-new hits and rising artists for the 18–25 crowd.",
+  "venues": [
+   "Bars",
+   "Gyms",
+   "Shops"
+  ],
+  "daypart": "Evening",
+  "genres": [
+   "Top 40",
+   "Hot 100",
+   "Pop",
+   "Hip-Hop",
+   "Dance"
+  ],
+  "year_from": 2024,
+  "year_to": 2026,
+  "bpm_min": 95,
+  "bpm_max": 130,
+  "clean_only": false,
+  "size": 150,
+  "video": true,
+  "emoji": "🆕",
+  "video_genres": [
+   "Chart",
+   "Dance",
+   "Hip-Hop",
+   "Pop"
+  ]
+ },
+ {
+  "slug": "totally-2000s",
+  "name": "Totally 2000s",
+  "description": "Noughties pop, indie and R&B anthems, Kaiser Chiefs to Gwen Stefani.",
+  "venues": [
+   "Pubs",
+   "Bars"
+  ],
+  "daypart": "Evening",
+  "genres": [
+   "Pop",
+   "RnB",
+   "Alternative",
+   "Dance",
+   "Rock"
+  ],
+  "year_from": 2000,
+  "year_to": 2009,
+  "bpm_min": 95,
+  "bpm_max": 135,
+  "clean_only": false,
+  "size": 250,
+  "video": true,
+  "emoji": "📀",
+  "video_genres": [
+   "Dance",
+   "Pop",
+   "RnB",
+   "Rock"
+  ]
+ },
+ {
+  "slug": "all-out-90s",
+  "name": "All Out 90s",
+  "description": "Britpop, garage, boy bands and big-room dance from the decade that had it all.",
+  "venues": [
+   "Pubs",
+   "Bars"
+  ],
+  "daypart": "Evening",
+  "genres": [
+   "Pop",
+   "Dance",
+   "Alternative",
+   "Garage",
+   "RnB"
+  ],
+  "year_from": 1990,
+  "year_to": 1999,
+  "bpm_min": 95,
+  "bpm_max": 135,
+  "clean_only": false,
+  "size": 250,
+  "video": true,
+  "emoji": "📼",
+  "video_genres": [
+   "Dance",
+   "Pop",
+   "RnB"
+  ]
+ },
+ {
+  "slug": "eighties-night",
+  "name": "80s Night",
+  "description": "Synths, shoulder pads and New Wave: a ready-made themed night.",
+  "venues": [
+   "Pubs",
+   "Bars",
+   "Holiday parks"
+  ],
+  "daypart": "Evening",
+  "genres": [
+   "New Wave",
+   "Pop",
+   "Rock",
+   "Disco"
+  ],
+  "year_from": 1980,
+  "year_to": 1989,
+  "bpm_min": 100,
+  "bpm_max": 135,
+  "clean_only": false,
+  "size": 200,
+  "video": true,
+  "emoji": "🕹️",
+  "video_genres": [
+   "Disco",
+   "Pop",
+   "Rock"
+  ]
+ },
+ {
+  "slug": "pure-dance",
+  "name": "Pure Dance",
+  "description": "Uptempo dance hits from the last five years, originals and remixes.",
+  "venues": [
+   "Bars",
+   "Gyms"
+  ],
+  "daypart": "Late",
+  "genres": [
+   "Dance",
+   "House",
+   "Big Room",
+   "Garage"
+  ],
+  "year_from": 2021,
+  "year_to": 2026,
+  "bpm_min": 120,
+  "bpm_max": 130,
+  "clean_only": false,
+  "size": 200,
+  "video": true,
+  "emoji": "💃",
+  "video_genres": [
+   "Dance",
+   "House"
+  ]
+ },
+ {
+  "slug": "urban-takeover",
+  "name": "Urban Takeover",
+  "description": "R&B, hip-hop, afrobeats and reggaeton for late-night bars.",
+  "venues": [
+   "Bars"
+  ],
+  "daypart": "Late",
+  "genres": [
+   "RnB",
+   "Hip-Hop",
+   "Urban",
+   "Dembow",
+   "Dancehall"
+  ],
+  "year_from": 2010,
+  "year_to": 2026,
+  "bpm_min": 85,
+  "bpm_max": 115,
+  "clean_only": false,
+  "size": 250,
+  "video": true,
+  "emoji": "🌃",
+  "video_genres": [
+   "Afrobeats",
+   "Dancehall",
+   "Dembow",
+   "Hip-Hop",
+   "RnB"
+  ]
+ },
+ {
+  "slug": "latin-heat",
+  "name": "Latin Heat",
+  "description": "Salsa, bachata and reggaeton for Latin nights and summer terraces.",
+  "venues": [
+   "Bars",
+   "Restaurants",
+   "Gyms"
+  ],
+  "daypart": "Evening",
+  "genres": [
+   "Latin",
+   "Salsa",
+   "Bachata",
+   "Dembow"
+  ],
+  "year_from": 2000,
+  "year_to": 2026,
+  "bpm_min": 90,
+  "bpm_max": 130,
+  "clean_only": false,
+  "size": 200,
+  "video": true,
+  "emoji": "🌶️",
+  "video_genres": [
+   "Bachata",
+   "Dembow",
+   "Latin",
+   "Salsa"
+  ]
+ },
+ {
+  "slug": "matchday",
+  "name": "Matchday",
+  "description": "Pre-match terrace anthems and indie bangers: Sweet Caroline territory.",
+  "venues": [
+   "Pubs",
+   "Bars"
+  ],
+  "daypart": "Evening",
+  "genres": [
+   "Rock",
+   "Alternative",
+   "Pop",
+   "Oldies"
+  ],
+  "year_from": 1965,
+  "year_to": 2026,
+  "bpm_min": 105,
+  "bpm_max": 140,
+  "clean_only": true,
+  "size": 150,
+  "video": true,
+  "emoji": "⚽",
+  "video_genres": [
+   "Pop",
+   "Rock"
+  ]
+ },
+ {
+  "slug": "beer-garden",
+  "name": "Summer Beer Garden",
+  "description": "Sunshine reggae-tinged pop, disco and feel-good anthems for long light evenings.",
+  "venues": [
+   "Pubs",
+   "Holiday parks",
+   "Bars"
+  ],
+  "daypart": "Afternoon",
+  "genres": [
+   "Pop",
+   "Disco",
+   "Dancehall",
+   "Latin",
+   "House"
+  ],
+  "year_from": 1975,
+  "year_to": 2026,
+  "bpm_min": 95,
+  "bpm_max": 125,
+  "clean_only": true,
+  "size": 250,
+  "video": true,
+  "emoji": "☀️",
+  "video_genres": [
+   "Dancehall",
+   "Disco",
+   "House",
+   "Latin",
+   "Pop"
+  ]
+ },
+ {
+  "slug": "country-roads",
+  "name": "Country Roads",
+  "description": "Modern and classic country for line-dance nights and rustic pubs.",
+  "venues": [
+   "Pubs",
+   "Holiday parks"
+  ],
+  "daypart": "Evening",
+  "genres": [
+   "Country",
+   "Folk"
+  ],
+  "year_from": 1970,
+  "year_to": 2026,
+  "bpm_min": 85,
+  "bpm_max": 135,
+  "clean_only": true,
+  "size": 150,
+  "video": true,
+  "emoji": "🤠",
+  "video_genres": [
+   "Country"
+  ]
+ },
+ {
+  "slug": "rock-bar",
+  "name": "Rock Bar",
+  "description": "Classic and modern rock with punk edges for craft-beer and biker bars.",
+  "venues": [
+   "Pubs",
+   "Bars"
+  ],
+  "daypart": "Evening",
+  "genres": [
+   "Rock",
+   "Alternative",
+   "Punk",
+   "Blues"
+  ],
+  "year_from": 1965,
+  "year_to": 2026,
+  "bpm_min": 100,
+  "bpm_max": 160,
+  "clean_only": false,
+  "size": 250,
+  "video": true,
+  "emoji": "🎸",
+  "video_genres": [
+   "Rock"
+  ]
+ },
+ {
+  "slug": "gym-power",
+  "name": "Gym Power",
+  "description": "High-tempo house, big-room and DnB to keep the reps coming.",
+  "venues": [
+   "Gyms"
+  ],
+  "daypart": "All day",
+  "genres": [
+   "Dance",
+   "House",
+   "Big Room",
+   "DnB",
+   "Hard Dance"
+  ],
+  "year_from": 2012,
+  "year_to": 2026,
+  "bpm_min": 125,
+  "bpm_max": 175,
+  "clean_only": true,
+  "size": 250,
+  "video": true,
+  "emoji": "💪",
+  "video_genres": [
+   "Dance",
+   "House"
+  ]
+ },
+ {
+  "slug": "gym-hiit",
+  "name": "HIIT & Spin",
+  "description": "Relentless 128–150 BPM drops built for intervals and spin classes.",
+  "venues": [
+   "Gyms"
+  ],
+  "daypart": "Classes",
+  "genres": [
+   "Hard Dance",
+   "Trance",
+   "Techno",
+   "Bounce",
+   "Dubstep"
+  ],
+  "year_from": 2010,
+  "year_to": 2026,
+  "bpm_min": 128,
+  "bpm_max": 150,
+  "clean_only": true,
+  "size": 150,
+  "video": false,
+  "emoji": "⏱️",
+  "video_genres": [
+   "Pop",
+   "Dance"
+  ]
+ },
+ {
+  "slug": "shop-floor",
+  "name": "Shop Floor",
+  "description": "Bright, clean, upbeat pop that keeps shoppers moving.",
+  "venues": [
+   "Shops",
+   "Cafés"
+  ],
+  "daypart": "All day",
+  "genres": [
+   "Pop",
+   "Top 40",
+   "Dance",
+   "Singer & Songwriter"
+  ],
+  "year_from": 2010,
+  "year_to": 2026,
+  "bpm_min": 100,
+  "bpm_max": 125,
+  "clean_only": true,
+  "size": 300,
+  "video": false,
+  "emoji": "🛍️",
+  "video_genres": [
+   "Chart",
+   "Dance",
+   "Pop"
+  ]
+ },
+ {
+  "slug": "family-fun",
+  "name": "Family Fun",
+  "description": "Disney, musicals and squeaky-clean pop for kids' clubs and family dining.",
+  "venues": [
+   "Holiday parks",
+   "Restaurants",
+   "Cafés"
+  ],
+  "daypart": "Daytime",
+  "genres": [
+   "Disney",
+   "Musicals",
+   "Soundtrack",
+   "Pop"
+  ],
+  "year_from": 1960,
+  "year_to": 2026,
+  "bpm_min": 80,
+  "bpm_max": 135,
+  "clean_only": true,
+  "size": 200,
+  "video": false,
+  "emoji": "🎈",
+  "video_genres": [
+   "Pop"
+  ]
+ },
+ {
+  "slug": "holiday-park-cabaret",
+  "name": "Clubhouse Cabaret",
+  "description": "Singalong pop, disco and party classics for the clubhouse show night.",
+  "venues": [
+   "Holiday parks",
+   "Pubs"
+  ],
+  "daypart": "Evening",
+  "genres": [
+   "Disco",
+   "Pop",
+   "Oldies",
+   "Musicals",
+   "Bounce"
+  ],
+  "year_from": 1960,
+  "year_to": 2026,
+  "bpm_min": 100,
+  "bpm_max": 135,
+  "clean_only": true,
+  "size": 250,
+  "video": true,
+  "emoji": "🎭",
+  "video_genres": [
+   "Disco",
+   "Pop"
+  ]
+ },
+ {
+  "slug": "chill-close",
+  "name": "Last Orders Chill",
+  "description": "Ambient and soft vocals to wind the room down at closing.",
+  "venues": [
+   "Pubs",
+   "Bars",
+   "Restaurants"
+  ],
+  "daypart": "Close",
+  "genres": [
+   "Ambient",
+   "Vocal",
+   "Singer & Songwriter",
+   "Jazz"
+  ],
+  "year_from": 1980,
+  "year_to": 2026,
+  "bpm_min": 60,
+  "bpm_max": 100,
+  "clean_only": true,
+  "size": 120,
+  "video": false,
+  "emoji": "🌙",
+  "video_genres": [
+   "Pop",
+   "Dance"
+  ]
+ },
+ {
+  "slug": "christmas-cosy",
+  "name": "Cosy Christmas",
+  "description": "Crooners and classic carols for December lunches and shopping.",
+  "venues": [
+   "Pubs",
+   "Cafés",
+   "Restaurants",
+   "Shops",
+   "Holiday parks"
+  ],
+  "daypart": "Daytime",
+  "genres": [
+   "Christmas",
+   "Jazz",
+   "Vocal",
+   "Oldies"
+  ],
+  "year_from": 1940,
+  "year_to": 2026,
+  "bpm_min": 60,
+  "bpm_max": 120,
+  "clean_only": true,
+  "size": 200,
+  "video": false,
+  "emoji": "🎄",
+  "video_genres": [
+   "Pop",
+   "Dance"
+  ]
+ },
+ {
+  "slug": "christmas-party",
+  "name": "Christmas Party",
+  "description": "Wham!, Mariah and Slade: full-fat festive bangers for office-party season.",
+  "venues": [
+   "Pubs",
+   "Bars",
+   "Holiday parks"
+  ],
+  "daypart": "Evening",
+  "genres": [
+   "Christmas",
+   "Pop",
+   "Dance",
+   "Disco"
+  ],
+  "year_from": 1970,
+  "year_to": 2026,
+  "bpm_min": 105,
+  "bpm_max": 135,
+  "clean_only": true,
+  "size": 150,
+  "video": true,
+  "emoji": "🎅",
+  "video_genres": [
+   "Dance",
+   "Disco",
+   "Pop"
+  ]
+ },
+ {
+  "slug": "halloween",
+  "name": "Halloween Frights",
+  "description": "Spooky anthems and monster-mash fun for 31 October.",
+  "venues": [
+   "Pubs",
+   "Bars",
+   "Holiday parks"
+  ],
+  "daypart": "Evening",
+  "genres": [
+   "Halloween",
+   "Rock",
+   "Pop",
+   "Soundtrack"
+  ],
+  "year_from": 1955,
+  "year_to": 2026,
+  "bpm_min": 90,
+  "bpm_max": 140,
+  "clean_only": true,
+  "size": 100,
+  "video": false,
+  "emoji": "🎃",
+  "video_genres": [
+   "Pop",
+   "Rock"
+  ]
+ },
+ {
+  "slug": "world-kitchen",
+  "name": "World Kitchen",
+  "description": "Global grooves for street-food, tapas and fusion restaurants.",
+  "venues": [
+   "Restaurants",
+   "Cafés"
+  ],
+  "daypart": "Evening",
+  "genres": [
+   "World",
+   "Latin",
+   "Jazz"
+  ],
+  "year_from": 1970,
+  "year_to": 2026,
+  "bpm_min": 80,
+  "bpm_max": 120,
+  "clean_only": true,
+  "size": 200,
+  "video": false,
+  "emoji": "🌍",
+  "video_genres": [
+   "Afrobeats",
+   "Latin"
+  ]
+ }
+]

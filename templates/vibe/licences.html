@@ -1,0 +1,27 @@
+{% extends "vibe/app.html" %}
+{% block title %}Licences{% endblock %}
+{% block heading %}WEESvibe licences{% endblock %}
+{% block actions %}{% if server %}<form method="post" action="{% url 'vibe:licence_sync' %}">{% csrf_token %}<button class="btn">⟳ Sync from licence server</button></form>{% endif %}{% endblock %}
+{% block content %}
+<p class="sub">Product <span class="chip mono">weesvibe</span> on the WEES licence server{% if not server %} — <b>not configured here</b>, licences are kept locally{% endif %}. Each organisation has a plan, venue and player limits and a renewal date. Saving sends the licence to the server; every morning's job pulls changes made there.</p>
+<div class="card" style="padding:0">
+<table>
+  <tr><th style="padding-left:20px">Organisation</th><th>Plan</th><th>Venues</th><th>Players</th><th>Renews</th><th>Status</th><th>Licence server</th><th></th></tr>
+  {% for r in rows %}
+  <tr>
+    <td style="padding-left:20px"><b>{{ r.g.name }}</b></td>
+    <td>{% if r.lic %}{{ r.lic.plan_name }}{% else %}<span class="muted">none yet</span>{% endif %}</td>
+    <td>{{ r.use.venues }}{% if r.lic %} / {% if r.lic.max_venues %}{{ r.lic.max_venues }}{% else %}∞{% endif %}{% endif %}</td>
+    <td>{{ r.use.players }}{% if r.lic %} / {% if r.lic.max_players %}{{ r.lic.max_players }}{% else %}∞{% endif %}{% endif %}</td>
+    <td class="small">{% if r.lic.expires_at %}{{ r.lic.expires_at|date:"j M Y" }}{% if r.lic.days_left is not None and r.lic.days_left < 31 %} <span class="pill warn">{{ r.lic.days_left }} days</span>{% endif %}{% else %}—{% endif %}</td>
+    <td>{% if r.lic %}{% with s=r.lic.state_label %}<span class="pill {% if s == 'Active' %}ok{% elif s == 'Trial' or s == 'Expired (grace)' %}warn{% else %}bad{% endif %}">{{ s }}</span>{% endwith %}{% endif %}</td>
+    <td class="small muted">{% if r.lic.synced_at %}synced {{ r.lic.synced_at|timesince }} ago{% else %}not sent{% endif %}</td>
+    <td><a class="btn small" href="{% url 'vibe:licence_edit' r.g.pk %}">Edit</a></td>
+  </tr>
+  {% empty %}<tr><td colspan="8"><div class="empty">No organisation has WEESvibe yet.</div></td></tr>{% endfor %}
+</table></div>
+{% if others %}
+<div class="card"><h2>Give an organisation WEESvibe</h2>
+<div class="row">{% for g in others %}<a class="btn small" href="{% url 'vibe:licence_edit' g.pk %}">+ {{ g.name }}</a>{% endfor %}</div></div>
+{% endif %}
+{% endblock %}

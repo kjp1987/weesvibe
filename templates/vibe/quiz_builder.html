@@ -1,0 +1,149 @@
+{% extends "vibe/app.html" %}
+{% block title %}{{ game.name }} · quiz builder{% endblock %}
+{% block heading %}{{ game.name }} — quiz builder{% endblock %}
+{% block actions %}<a class="btn" href="{% url 'vibe:games' %}">Back to games</a> <button class="btn primary" form="save">💾 Save quiz</button>{% endblock %}
+{% block head %}<style>
+.qb{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}
+@media(max-width:1100px){.qb{grid-template-columns:1fr}}
+.round{border:1px solid var(--line);border-radius:14px;background:#fff;margin-bottom:14px;box-shadow:var(--shadow)}
+.round>.rh{display:flex;gap:10px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);background:#fafbff;border-radius:14px 14px 0 0;flex-wrap:wrap}
+.round>.rh input.rn{font-weight:800;font-size:15px;flex:1;min-width:160px}
+.qq{padding:12px 14px;border-bottom:1px solid #f0f2f6;display:grid;grid-template-columns:28px 1fr;gap:10px}
+.qq .n{font-weight:800;color:var(--mute)}
+.qq .f{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px}
+.qq textarea,.qq input.w{width:100%}
+.qq .opt{display:flex;gap:6px;align-items:center;margin:3px 0}
+.qq .opt input[type=text]{flex:1}
+.tools{position:sticky;top:76px}
+.tools h3{margin:14px 0 6px;font-size:13px}
+.tools select,.tools input{width:100%;margin-bottom:6px}
+.pill.t{background:#ede9fe;color:#5b21b6}
+.small.help{color:var(--mute)}
+.del{border:0;background:none;color:#b42318;cursor:pointer;font-size:12.5px}
+</style>{% endblock %}
+{% block content %}
+<form method="post" id="save">{% csrf_token %}<input type="hidden" name="rounds" id="rounds">
+<label class="small" style="display:inline-flex;gap:6px;align-items:center;margin-bottom:12px"><input type="checkbox" name="jokers" {% if game.config.jokers is not False %}checked{% endif %}> Jokers — each team can double one round</label></form>
+<div class="qb">
+  <div id="rs"></div>
+  <div class="card tools">
+    <h2>Add a round</h2>
+    <button class="btn small" onclick="addRound()">+ Empty round</button>
+    <h3>WEES starter pack</h3>
+    <select id="pk">{% for p in packs %}<option>{{ p }}</option>{% empty %}<option value="">(none)</option>{% endfor %}</select>
+    <button class="btn small" onclick="pack({source:'starter',name:document.getElementById('pk').value})">Add round</button>
+    <h3>Music round from the library</h3>
+    <select id="mk"><option value="music_intro">🎵 Name that intro</option><option value="guess_year">📅 Guess the year</option><option value="who_sang">🎤 Who sang it? (multiple choice)</option></select>
+    <select id="mg"><option value="">Any genre</option>{% for g in genres %}<option>{{ g.genre }}</option>{% endfor %}</select>
+    <div class="row" style="gap:6px"><input id="my1" type="number" placeholder="from year" style="width:48%"><input id="my2" type="number" placeholder="to year" style="width:48%"></div>
+    <input id="mn" type="number" value="10" min="3" max="20">
+    <button class="btn small" onclick="pack({source:document.getElementById('mk').value,genre:document.getElementById('mg').value,year_from:document.getElementById('my1').value,year_to:document.getElementById('my2').value,count:document.getElementById('mn').value})">Build music round</button>
+    <p class="small help">Clips play through the venue's speakers when you open each question.</p>
+    <h3>Open Trivia Database</h3>
+    <select id="oc"><option value="">Any category</option>{% for k, v in otdb.items %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select>
+    <div class="row" style="gap:6px"><select id="od" style="width:48%"><option value="">Any difficulty</option><option>easy</option><option>medium</option><option>hard</option></select>
+    <select id="ot" style="width:48%"><option value="">Mixed</option><option value="multiple">Multiple choice</option><option value="boolean">True / false</option></select></div>
+    <input id="on" type="number" value="10" min="3" max="20">
+    <button class="btn small" onclick="pack({source:'opentdb',category:document.getElementById('oc').value,difficulty:document.getElementById('od').value,type:document.getElementById('ot').value,count:document.getElementById('on').value})">Fetch questions</button>
+    <p class="small help">Free questions from opentdb.com (CC BY-SA 4.0) — the TV credits them. Mostly US-flavoured, so check them over.</p>
+    <p id="busy" class="small" style="color:var(--brand)"></p>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function(){
+  var R = {{ rounds_json|safe }}, T = {{ types_json|safe }}, MEDIA = {{ media|safe|default:"[]" }};
+  var $ = function(id){ return document.getElementById(id); };
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
+  function typeSel(v){ return '<select data-k="type">'+Object.keys(T).map(function(k){ return '<option value="'+k+'"'+(k===v?' selected':'')+'>'+esc(T[k].label)+'</option>'; }).join("")+'</select>'; }
+  function qHtml(q, ri, qi){
+    var t = T[q.type] || T.multiple_choice, inp = t.input, h = '<div class="qq" data-r="'+ri+'" data-q="'+qi+'"><div class="n">'+(qi+1)+'</div><div>';
+    h += '<div class="f">'+typeSel(q.type)+'<span class="small help">'+esc(t.help)+'</span><span style="flex:1"></span>'+
+      '<label class="small">pts <input data-k="points" type="number" value="'+(q.points||1)+'" style="width:56px"></label>'+
+      '<label class="small">secs <input data-k="seconds" type="number" value="'+(q.seconds||'')+'" placeholder="auto" style="width:64px"></label>'+
+      '<button class="del" data-del>✕ remove</button></div>';
+    h += '<div class="f"><textarea data-k="q" rows="2" placeholder="Question">'+esc(q.q||"")+'</textarea></div>';
+    if (inp === "choice") {
+      var opts = q.options && q.options.length ? q.options : (q.type === "true_false" ? ["True","False"] : ["","","",""]);
+      h += opts.map(function(o,i){ return '<div class="opt"><input type="radio" name="a'+ri+'_'+qi+'" data-ans="'+i+'"'+(q.answer===i?' checked':'')+' title="right answer"><input type="text" data-opt="'+i+'" value="'+esc(o)+'" placeholder="Answer '+"ABCDEF"[i]+'"></div>'; }).join("");
+      h += '<button class="btn small" data-addopt>+ answer</button> <span class="small help">Tick the right answer.</span>';
+    } else if (inp === "order") {
+      h += '<div class="f"><textarea data-k="items" rows="3" placeholder="One per line, in the RIGHT order (phones get them shuffled)">'+esc((q.items||[]).join("\n"))+'</textarea></div>';
+    } else if (inp === "list") {
+      h += '<div class="f"><textarea data-k="answer_list" rows="3" placeholder="Right answers, one per line (a point each)">'+esc((q.answer||[]).join ? q.answer.join("\n") : "")+'</textarea></div>';
+    } else if (inp === "number") {
+      h += '<div class="f"><label>Answer <input data-k="answer" type="number" step="any" value="'+esc(q.answer==null?"":q.answer)+'" style="width:140px"></label>'+
+        (q.type === "nearest" || q.type === "tie_breaker" ? '<span class="small help">Closest team wins.</span>' : '<label>± <input data-k="tolerance" type="number" step="any" value="'+esc(q.tolerance||0)+'" style="width:80px"></label><span class="small help">Exact = double points.</span>')+'</div>';
+    } else {
+      h += '<div class="f"><input class="w" data-k="answer" value="'+esc(q.answer==null?"":q.answer)+'" placeholder="Right answer'+(inp==="buzz"?" (for the host)":"")+'"></div>';
+      if (inp === "text") h += '<div class="f"><input class="w" data-k="accept" value="'+esc((q.accept||[]).join("; "))+'" placeholder="Also accept (separate with ;)"></div>';
+    }
+    if (q.type === "who_am_i" || q.type === "connections")
+      h += '<div class="f"><textarea data-k="clues" rows="3" placeholder="Clues, one per line — hardest first">'+esc((q.clues||[]).join("\n"))+'</textarea></div>';
+    if (["picture","picture_choice"].indexOf(q.type) >= 0 || q.image)
+      h += '<div class="f"><label class="small">Picture <select data-k="image"><option value="">— pick from Media library —</option>'+MEDIA.map(function(m){ return '<option value="'+m.pk+'"'+(+q.image===m.pk?' selected':'')+'>'+esc(m.name)+'</option>'; }).join("")+'</select></label></div>';
+    if (q.clip) h += '<div class="f small"><span class="pill t">🎵 clip</span> track #'+q.clip.track+' · from '+q.clip.start+'s for <input data-clip="secs" type="number" value="'+q.clip.secs+'" style="width:60px">s'+(q.reveal_extra?' · <span class="help">'+esc(q.reveal_extra)+'</span>':'')+'</div>';
+    if (q.source) h += '<div class="small help">from '+esc(q.source)+'</div>';
+    return h + '</div></div>';
+  }
+  function render(){
+    $("rs").innerHTML = R.map(function(r, ri){
+      return '<div class="round" data-r="'+ri+'"><div class="rh"><b class="pill t">Round '+(ri+1)+'</b><input class="rn" data-rk="name" value="'+esc(r.name)+'">'+
+        '<label class="small"><input type="checkbox" data-rk="speed"'+(r.speed?' checked':'')+'> ⚡ speed points</label>'+
+        '<label class="small"><input type="checkbox" data-rk="evil"'+(r.evil?' checked':'')+'> 😈 evil (wrong = −1)</label>'+
+        '<label class="small"><input type="checkbox" data-rk="joker"'+(r.joker!==false?' checked':'')+'> 🃏 joker allowed</label>'+
+        '<button class="btn small" data-up>↑</button><button class="del" data-delr>delete round</button></div>'+
+        (r.questions||[]).map(function(q, qi){ return qHtml(q, ri, qi); }).join("")+
+        '<div style="padding:10px 14px"><button class="btn small" data-addq>+ Question</button> <span class="small help">'+(r.questions||[]).length+' questions</span></div></div>';
+    }).join("") || '<div class="card empty"><div class="big">❓</div>No rounds yet — add one from the right.</div>';
+  }
+  function read(){       // pull every field back into R before re-render / save
+    document.querySelectorAll(".round").forEach(function(rd){
+      var r = R[+rd.dataset.r];
+      rd.querySelectorAll("[data-rk]").forEach(function(e){ r[e.dataset.rk] = e.type === "checkbox" ? e.checked : e.value; });
+    });
+    document.querySelectorAll(".qq").forEach(function(qd){
+      var q = R[+qd.dataset.r].questions[+qd.dataset.q];
+      qd.querySelectorAll("[data-k]").forEach(function(e){
+        var k = e.dataset.k, v = e.value;
+        if (k === "points" || k === "seconds") v = v ? +v : undefined;
+        if (k === "items" || k === "clues" || k === "answer_list") v = v.split("\n").map(function(x){ return x.trim(); }).filter(Boolean);
+        if (k === "accept") v = v.split(";").map(function(x){ return x.trim(); }).filter(Boolean);
+        if (k === "answer" && e.type === "number") v = v === "" ? null : +v;
+        if (k === "tolerance") v = +v || 0;
+        if (k === "image") v = v ? +v : null;
+        if (k === "answer_list") { q.answer = v; return; }
+        q[k] = v;
+      });
+      var opts = qd.querySelectorAll("[data-opt]");
+      if (opts.length) { q.options = Array.prototype.map.call(opts, function(o){ return o.value; });
+        var a = qd.querySelector("[data-ans]:checked"); q.answer = a ? +a.dataset.ans : null; }
+      var cs = qd.querySelector("[data-clip=secs]"); if (cs && q.clip) q.clip.secs = +cs.value || 8;
+    });
+  }
+  document.addEventListener("click", function(e){
+    var t = e.target, qd = t.closest(".qq"), rd = t.closest(".round");
+    if (t.hasAttribute("data-addq")) { read(); R[+rd.dataset.r].questions.push({type: "multiple_choice", q: "", options: ["","","",""], points: 1}); render(); }
+    else if (t.hasAttribute("data-del")) { read(); R[+qd.dataset.r].questions.splice(+qd.dataset.q, 1); render(); }
+    else if (t.hasAttribute("data-delr")) { if (confirm("Delete this round?")) { read(); R.splice(+rd.dataset.r, 1); render(); } }
+    else if (t.hasAttribute("data-up")) { read(); var i = +rd.dataset.r; if (i > 0) { var x = R[i]; R[i] = R[i-1]; R[i-1] = x; render(); } }
+    else if (t.hasAttribute("data-addopt")) { read(); var q = R[+qd.dataset.r].questions[+qd.dataset.q]; if ((q.options||[]).length < 6) q.options.push(""); render(); }
+    else return;
+    e.preventDefault();
+  });
+  document.addEventListener("change", function(e){ if (e.target.dataset.k === "type") { read(); var q = R[+e.target.closest(".qq").dataset.r].questions[+e.target.closest(".qq").dataset.q];
+    if (T[q.type].input === "choice" && !(q.options||[]).length) q.options = q.type === "true_false" ? ["True","False"] : ["","","",""]; render(); } });
+  window.addRound = function(){ read(); R.push({name: "Round " + (R.length + 1), joker: true, questions: [{type: "multiple_choice", q: "", options: ["","","",""], points: 1}]}); render(); };
+  window.pack = function(params){
+    read(); $("busy").textContent = "Getting questions…";
+    fetch("{% url 'vibe:quiz_pack' %}?" + new URLSearchParams(params)).then(function(r){ return r.json(); }).then(function(d){
+      $("busy").textContent = d.error || ("Added “" + d.round.name + "” — " + d.round.questions.length + " questions. Don't forget to save.");
+      if (d.round) { R.push(d.round); render(); window.scrollTo(0, document.body.scrollHeight); }
+    }).catch(function(){ $("busy").textContent = "Couldn't get questions."; });
+  };
+  $("save").addEventListener("submit", function(){ read(); $("rounds").value = JSON.stringify(R); });
+  render();
+})();
+</script>
+{% endblock %}

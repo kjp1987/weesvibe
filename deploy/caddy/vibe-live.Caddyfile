@@ -1,0 +1,14 @@
+vibe-live.wees.uk {
+	@mounts path /vibe-*
+	handle @mounts {
+		reverse_proxy 127.0.0.1:8001 {
+			flush_interval -1
+			request_buffers 0
+		}
+	}
+	handle {
+		# WEESvibe customer portal (WSS shows only the WEESvibe sign-in + app on this host)
+		encode zstd gzip
+		reverse_proxy 127.0.0.1:8100
+	}
+}

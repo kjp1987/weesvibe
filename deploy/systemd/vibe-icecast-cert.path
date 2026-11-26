@@ -1,0 +1,6 @@
+[Unit]
+Description=Watch Caddy's vibe-live.wees.uk certificate
+[Path]
+PathChanged=/var/lib/caddy/.local/share/caddy/certificates/acme-v02.api.letsencrypt.org-directory/vibe-live.wees.uk/vibe-live.wees.uk.crt
+[Install]
+WantedBy=multi-user.target

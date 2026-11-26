@@ -1,0 +1,33 @@
+{% extends "vibe/app.html" %}
+{% block title %}Playlist ideas{% endblock %}
+{% block heading %}Playlist ideas{% endblock %}
+{% block head %}<style>
+.ig{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.idea{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column;cursor:pointer;position:relative}
+.idea .hd{height:92px;display:flex;align-items:flex-end;padding:12px 14px;color:#fff;font-size:34px}
+.idea .bd{padding:12px 14px;flex:1}
+.idea h3{margin:0 0 4px;font-size:15px}
+.idea input{position:absolute;top:10px;right:10px;width:20px;height:20px}
+.idea:has(input:checked){outline:3px solid var(--brand)}
+.idea .got{position:absolute;top:10px;left:12px}
+.bar{position:sticky;bottom:0;background:var(--side);color:#fff;border-radius:12px;padding:12px 16px;display:flex;gap:12px;align-items:center;margin-top:16px}
+</style>{% endblock %}
+{% block content %}
+<p class="sub">Ready-made playlists for every kind of venue and time of day — the same kinds of channels Startle, Soundtrack and Ambie offer, built from the WEES library. Tick the ones you want and build them in one go. Each refreshes weekly so it never goes stale.</p>
+<div class="tabs"><a class="btn small{% if not venue %} primary{% endif %}" href="?">All</a>{% for v in venues %}<a class="btn small{% if v == venue %} primary{% endif %}" href="?venue={{ v|urlencode }}">{{ v }}</a>{% endfor %}</div>
+<form method="post" action="{% url 'vibe:playlist_idea_build' %}">{% csrf_token %}
+<div class="ig">
+{% for i in ideas %}
+  <label class="idea">
+    <div class="hd" style="background:linear-gradient(135deg,hsl({% widthratio forloop.counter 1 37 %},70%,52%),hsl({% widthratio forloop.counter 1 53 %},75%,36%))">{{ i.emoji }}</div>
+    {% if i.slug in have %}<span class="pill ok got">✓ built</span>{% endif %}
+    <input type="checkbox" name="slug" value="{{ i.slug }}">
+    <div class="bd"><h3>{{ i.name }}</h3><div class="small muted">{{ i.description }}</div>
+      <div style="margin-top:8px">{% if i.daypart %}<span class="chip">{{ i.daypart }}</span> {% endif %}{% for g in i.genres|slice:":3" %}<span class="chip">{{ g }}</span> {% endfor %}{% if i.year_from %}<span class="chip">{{ i.year_from }}–{{ i.year_to|default:"now" }}</span>{% endif %}{% if i.video %} <span class="chip">🎬 videos too</span>{% endif %}</div></div>
+  </label>
+{% empty %}<div class="card empty">No ideas loaded.</div>{% endfor %}
+</div>
+<div class="bar"><b id="n">0</b> selected <label style="margin-left:12px"><input type="checkbox" name="videos" checked> also build music-video versions where available</label><span style="flex:1"></span><button class="btn primary" onclick="this.textContent='Building…'">Build selected</button></div>
+</form>
+<script>document.addEventListener('change',()=>document.getElementById('n').textContent=document.querySelectorAll('[name=slug]:checked').length)</script>
+{% endblock %}

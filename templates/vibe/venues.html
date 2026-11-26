@@ -1,0 +1,21 @@
+{% extends "vibe/app.html" %}
+{% block title %}Venues & zones{% endblock %}
+{% block heading %}Venues &amp; zones{% endblock %}
+{% block actions %}<a class="btn primary" href="{% url 'vibe:site_new' %}">+ Add venue</a>{% endblock %}
+{% block content %}
+<div class="card" style="padding:0">
+<table>
+  <tr><th style="padding-left:20px">Venue</th><th>Players / zones</th><th>Now</th><th>Scheduled</th><th>Status</th><th></th></tr>
+  {% for r in rows %}
+  <tr>
+    <td style="padding-left:20px"><a href="{% url 'vibe:site' r.id %}"><b>{{ r.name }}</b></a><div class="small muted">{{ r.group }}</div></td>
+    <td>{% for p in r.players %}<span class="chip">{{ p.name }}{% if p.zone %} · {{ p.zone }}{% endif %}</span> {% empty %}<span class="muted">none</span>{% endfor %}</td>
+    <td>{% with p=r.players.0 %}{% if p.online and p.playing.title %}<b>{{ p.playing.title }}</b><div class="small muted">{{ p.playing.artist }}</div>{% else %}<span class="muted">{{ p.state|default:"—" }}</span>{% endif %}{% endwith %}</td>
+    <td class="small">{{ r.block|default:"—" }}<div class="muted">{{ r.playlist|default:"" }}</div></td>
+    <td>{% if not r.total %}<span class="pill warn">no player</span>{% elif r.online == r.total %}<span class="pill ok">online</span>{% else %}<span class="pill bad">{{ r.online }}/{{ r.total }} online</span>{% endif %}
+      {% if r.alerts %}<div class="small" style="color:var(--bad)">{{ r.alerts.0 }}</div>{% endif %}</td>
+    <td><a class="btn small" href="{% url 'vibe:site' r.id %}">Open</a></td>
+  </tr>
+  {% empty %}<tr><td colspan="6"><div class="empty"><div class="big">📍</div>No venues yet. <a href="{% url 'vibe:site_new' %}">Add one</a>.</div></td></tr>{% endfor %}
+</table></div>
+{% endblock %}

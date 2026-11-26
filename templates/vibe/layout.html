@@ -1,0 +1,124 @@
+{% extends "vibe/app.html" %}{% block title %}{{ lay.name }} · Layout{% endblock %}{% block content %}
+<style>
+.ld-wrap{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:1100px){.ld-wrap{grid-template-columns:1fr}}
+.ld-canvas{position:relative;width:100%;aspect-ratio:16/9;background:#1b232a;border-radius:6px;overflow:hidden;user-select:none;touch-action:none}
+.ld-zone{position:absolute;border:2px solid #29d3ff;background:rgba(41,211,255,.14);color:#fff;font-size:12px;font-weight:700;padding:4px 6px;box-sizing:border-box;cursor:move;overflow:hidden}
+.ld-zone.sel{border-color:#ffb020;background:rgba(255,176,32,.18)}
+.ld-zone .h{position:absolute;right:0;bottom:0;width:14px;height:14px;background:#29d3ff;cursor:nwse-resize}
+.ld-zone.sel .h{background:#ffb020}
+.ld-prev{width:100%;aspect-ratio:16/9;border:0;border-radius:6px;background:#000}
+.wid{display:flex;gap:8px;align-items:center;border-bottom:1px solid #eef2f4;padding:5px 0;font-size:13px}
+.wid .k{font-weight:700;min-width:110px}
+.opt{display:none}
+.wf label{display:inline-block;margin:4px 10px 4px 0;font-weight:400;font-size:13px}
+</style>
+<div class="row" style="justify-content:space-between"><div><h1>{{ lay.name }}</h1><p class="sub">{{ lay.group.name }} · {{ lay.width }}×{{ lay.height }} · drag zones to move, drag the corner to resize, then Save positions.</p></div>
+<div class="row"><a class="btn" href="{% url 'vibe:layout_preview' lay.pk %}" target="_blank" rel="noopener">Full-screen preview</a>
+<form method="post" action="{% url 'vibe:layout_delete' lay.pk %}" onsubmit="return confirm('Delete this layout?')">{% csrf_token %}<button class="btn">Delete</button></form>
+<a class="btn" href="{% url 'vibe:layouts' %}">All screens</a></div></div>
+
+<div class="ld-wrap">
+  <div class="card"><h2>Zones</h2>
+    <div class="ld-canvas" id="canvas"></div>
+    <div class="row" style="gap:8px;margin-top:8px">
+      <button class="btn primary" id="save" type="button">Save positions</button><span class="small muted" id="saved"></span>
+      <form method="post" class="row" style="gap:6px;margin-left:auto">{% csrf_token %}<input type="hidden" name="action" value="add_region"><input name="name" placeholder="Zone name" style="width:120px"><button class="btn">Add zone</button></form>
+    </div>
+    <form method="post" class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">{% csrf_token %}<input type="hidden" name="action" value="settings">
+      <label>Name <input name="name" value="{{ lay.name }}"></label>
+      <label>Background <input type="color" name="background" value="{{ lay.background }}"></label>
+      <label>Background image <select name="background_media"><option value="">none</option>{% for m in media %}{% if m.kind == "image" %}<option value="{{ m.pk }}"{% if lay.background_media_id == m.pk %} selected{% endif %}>{{ m.name }}</option>{% endif %}{% endfor %}</select></label>
+      <button class="btn">Save settings</button></form>
+  </div>
+  <div class="card"><h2>Preview <span class="small muted">(the same renderer the box runs)</span></h2>
+    <iframe class="ld-prev" src="{% url 'vibe:layout_preview' lay.pk %}" title="Layout preview"></iframe>
+  </div>
+</div>
+
+{% for r in regions %}
+<div class="card"><h2>{{ r.name }} <span class="small muted">{{ r.width|floatformat:0 }}% × {{ r.height|floatformat:0 }}%</span>
+  <form method="post" style="display:inline;float:right" onsubmit="return confirm('Delete zone {{ r.name|escapejs }} and its widgets?')">{% csrf_token %}<input type="hidden" name="action" value="delete_region"><input type="hidden" name="region" value="{{ r.pk }}"><button class="btn small">Delete zone</button></form></h2>
+  {% for w in r.widgets.all %}
+  <div class="wid"><span class="k">{{ w.get_kind_display }}</span>
+    <span class="muted">{% if w.media %}{{ w.media.name }}{% elif w.stream %}{{ w.stream.name }}{% elif w.options.text %}{{ w.options.text|truncatechars:60 }}{% elif w.options.url %}{{ w.options.url|truncatechars:60 }}{% elif w.options.place %}{{ w.options.place }}{% elif w.options.target %}to {{ w.options.target }}{% endif %}</span>
+    <span class="small muted" style="margin-left:auto">{% if w.duration %}{{ w.duration }} s{% else %}to end{% endif %}</span>
+    <form method="post" style="display:inline">{% csrf_token %}<input type="hidden" name="widget" value="{{ w.pk }}"><button class="btn small" name="action" value="up" title="Earlier">↑</button><button class="btn small" name="action" value="down" title="Later">↓</button><button class="btn small" name="action" value="delete_widget" onclick="return confirm('Remove?')">✕</button></form>
+  </div>
+  {% empty %}<p class="muted small">No widgets — this zone is empty.</p>{% endfor %}
+  <details style="margin-top:8px"><summary class="small"><b>Add a widget to {{ r.name }}</b></summary>
+  <form method="post" class="wf">{% csrf_token %}<input type="hidden" name="action" value="add_widget"><input type="hidden" name="region" value="{{ r.pk }}">
+    <label>Type <select name="kind" class="kind">{% for k, v in kinds %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+    <label>Seconds <input type="number" name="duration" value="10" min="0" style="width:70px"></label>
+    <div class="opt" data-for="image video"><label>Media <select name="media">{% for m in media %}<option value="{{ m.pk }}">{{ m.name }} ({{ m.kind }})</option>{% empty %}<option value="">— upload in Media first —</option>{% endfor %}</select></label>
+      <label>Fit <select name="fit"><option value="">Fill (crop)</option><option value="contain">Fit (no crop)</option></select></label>
+      <input type="hidden" name="loop_present" value="1"><label><input type="checkbox" name="loop"> Loop video</label><span class="small muted">Video with 0 seconds plays to the end.</span></div>
+    <div class="opt" data-for="text ticker"><label style="display:block">Text (ticker: one item per line)<br><textarea name="text" rows="3" style="width:100%"></textarea></label></div>
+    <div class="opt" data-for="text ticker rss clock weather countdown nowplaying"><label>Text colour <input type="color" name="color" value="#ffffff"></label>
+      <label>Background <input name="background" placeholder="transparent or #000000" style="width:150px"></label>
+      <label>Size (% of zone height) <input type="number" name="size" value="18" min="2" max="100" style="width:70px"></label>
+      <label>Align <select name="align"><option value="center">Centre</option><option value="left">Left</option><option value="right">Right</option></select></label>
+      <input type="hidden" name="bold_present" value="1"><label><input type="checkbox" name="bold"> Bold</label></div>
+    <div class="opt" data-for="ticker rss"><label>Speed <input type="number" name="speed" value="8" min="1" max="40" style="width:60px"></label></div>
+    <div class="opt" data-for="rss webpage"><label>URL <input name="url" placeholder="https://…" style="width:360px"></label></div>
+    <div class="opt" data-for="weather"><label>Town or postcode <input name="place" placeholder="e.g. Blyth, Northumberland"></label></div>
+    <div class="opt" data-for="clock"><label>Format <select name="format"><option value="24">24-hour</option><option value="12">12-hour</option></select></label>
+      <input type="hidden" name="show_date_present" value="1"><label><input type="checkbox" name="show_date" checked> Show date</label></div>
+    <div class="opt" data-for="countdown"><label>Counting down to <input type="datetime-local" name="target"></label><label>Label <input name="label" placeholder="Kick-off in"></label><label>When done <input name="done_text" placeholder="Now!"></label></div>
+    <div class="opt" data-for="nowplaying"><label>Label <input name="label" placeholder="Now playing"></label></div>
+    <div class="opt" data-for="stream"><label>Stream <select name="stream"><option value="">— or paste a URL —</option>{% for s in streams %}<option value="{{ s.pk }}">{{ s.name }}</option>{% endfor %}</select></label>
+      <label>URL <input name="url" placeholder="https://…/live.m3u8 or rtsp://camera/…" style="width:300px"></label>
+      <input type="hidden" name="audio_present" value="1"><label><input type="checkbox" name="audio"> With sound</label></div>
+    <button class="btn primary">Add widget</button>
+  </form></details>
+</div>
+{% endfor %}
+
+<script>
+(function(){
+  // Only the fields for the chosen widget type are shown (and submitted).
+  document.querySelectorAll("form.wf").forEach(function(f){
+    var sel=f.querySelector(".kind");
+    function upd(){ f.querySelectorAll(".opt").forEach(function(o){
+      var on=o.dataset.for.split(" ").indexOf(sel.value)>=0; o.style.display=on?"block":"none";
+      o.querySelectorAll("input,select,textarea").forEach(function(i){ i.disabled=!on; }); }); }
+    sel.addEventListener("change",upd); upd();
+  });
+
+  // Zone designer: drag to move, drag the corner handle to resize (positions in % of the canvas).
+  var zones = {{ regions_json|safe }};
+  var canvas = document.getElementById("canvas"), dirty=false;
+  function draw(){
+    canvas.innerHTML="";
+    zones.forEach(function(z){
+      var d=document.createElement("div"); d.className="ld-zone"; d.textContent=z.name;
+      d.style.left=z.left+"%"; d.style.top=z.top+"%"; d.style.width=z.width+"%"; d.style.height=z.height+"%"; d.style.zIndex=z.z||0;
+      var h=document.createElement("div"); h.className="h"; d.appendChild(h);
+      d.addEventListener("pointerdown",function(e){ start(e,z,d,e.target===h); });
+      canvas.appendChild(d);
+    });
+  }
+  function start(e,z,d,resize){
+    e.preventDefault(); d.classList.add("sel"); d.setPointerCapture(e.pointerId);
+    var r=canvas.getBoundingClientRect(), x0=e.clientX, y0=e.clientY, s={l:z.left,t:z.top,w:z.width,h:z.height};
+    function snap(v){ return Math.round(v*2)/2; }
+    function move(ev){
+      var dx=(ev.clientX-x0)/r.width*100, dy=(ev.clientY-y0)/r.height*100;
+      if(resize){ z.width=snap(Math.max(3,Math.min(100-s.l,s.w+dx))); z.height=snap(Math.max(3,Math.min(100-s.t,s.h+dy))); }
+      else { z.left=snap(Math.max(0,Math.min(100-s.w,s.l+dx))); z.top=snap(Math.max(0,Math.min(100-s.h,s.t+dy))); }
+      d.style.left=z.left+"%"; d.style.top=z.top+"%"; d.style.width=z.width+"%"; d.style.height=z.height+"%";
+      dirty=true; document.getElementById("saved").textContent="unsaved changes";
+    }
+    function up(){ d.removeEventListener("pointermove",move); d.removeEventListener("pointerup",up); d.classList.remove("sel"); }
+    d.addEventListener("pointermove",move); d.addEventListener("pointerup",up);
+  }
+  document.getElementById("save").addEventListener("click",function(){
+    fetch("{% url 'vibe:layout_regions' lay.pk %}",{method:"POST",headers:{"Content-Type":"application/json","X-CSRFToken":"{{ csrf_token }}"},
+      body:JSON.stringify({regions:zones})}).then(function(r){ return r.json(); }).then(function(){
+        dirty=false; document.getElementById("saved").textContent="saved"; document.querySelector(".ld-prev").src+=""; });
+  });
+  window.addEventListener("beforeunload",function(e){ if(dirty){ e.preventDefault(); e.returnValue=""; } });
+  draw();
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,16 @@
+[Unit]
+Description=Icecast for WEESvibe listen-in (vibe-live.wees.uk, localhost:8001)
+After=network.target
+
+[Service]
+User=icecast2
+Group=icecast
+ExecStart=/usr/bin/icecast2 -c /etc/icecast2/icecast.xml
+Restart=always
+RestartSec=3
+NoNewPrivileges=yes
+ProtectSystem=full
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,30 @@
+{% extends "vibe/app.html" %}
+{% block title %}Schedules{% endblock %}
+{% block heading %}Schedules{% endblock %}
+{% block head %}
+<style>
+.wk{display:grid;grid-template-columns:44px repeat(7,1fr);border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+.wk .dh{background:#fafbfc;font-size:12px;font-weight:700;color:var(--mute);text-align:center;padding:8px;border-bottom:1px solid var(--line)}
+.wk .col{position:relative;height:480px;border-left:1px solid #f0f2f6;background:repeating-linear-gradient(to bottom,#fff 0,#fff 59px,#f3f5f9 59px,#f3f5f9 60px)}
+.wk .hrs{position:relative;height:480px}
+.wk .hrs span{position:absolute;right:6px;font-size:10.5px;color:var(--mute);transform:translateY(-50%)}
+.blk{position:absolute;left:3px;right:3px;border-radius:7px;color:#fff;font-size:11px;padding:3px 6px;overflow:hidden;line-height:1.25;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.blk b{display:block;font-size:11.5px}
+.blk.off{opacity:.4}
+</style>
+{% endblock %}
+{% block content %}
+<p class="sub">Each venue's week: what plays when, at what volume, and what's on the screens. Edit blocks on the venue page.</p>
+{% for v in venues %}
+<div class="card">
+  <div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">{{ v.site.name }} <span class="small muted">{{ v.site.group.name }}</span></h2><a class="btn small" href="{% url 'vibe:site' v.site.pk %}#schedule">Edit schedule</a></div>
+  <div class="wk">
+    <div class="dh"></div>{% for d, name in days %}<div class="dh">{{ name }}</div>{% endfor %}
+    <div class="hrs">{% for h in hours %}<span style="top:{% widthratio h 24 100 %}%">{{ h|stringformat:"02d" }}:00</span>{% endfor %}</div>
+    {% for d, name in days %}<div class="col">
+      {% for b in v.blocks %}{% if b.day == d %}<div class="blk{% if not b.active %} off{% endif %}" style="top:{{ b.top|floatformat:2 }}%;height:{{ b.height|floatformat:2 }}%;background:{{ b.colour }}" title="{{ b.time }} · {{ b.music }} · {{ b.vol }}%{% if b.screen %} · screen: {{ b.screen }}{% endif %}"><b>{{ b.label }}</b>{{ b.time }} · {{ b.vol }}%{% if b.mix %} · 🎬{{ b.mix }}%{% endif %}</div>{% endif %}{% endfor %}
+    </div>{% endfor %}
+  </div>
+</div>
+{% empty %}<div class="card empty"><div class="big">🗓️</div>No venues yet.</div>{% endfor %}
+{% endblock %}

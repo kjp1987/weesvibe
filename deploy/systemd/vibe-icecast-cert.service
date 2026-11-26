@@ -1,0 +1,5 @@
+[Unit]
+Description=Copy the vibe-live.wees.uk certificate for Icecast
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/vibe-icecast-cert

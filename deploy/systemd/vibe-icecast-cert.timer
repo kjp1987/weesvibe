@@ -1,0 +1,7 @@
+[Unit]
+Description=Daily check of the vibe-live.wees.uk certificate for Icecast
+[Timer]
+OnCalendar=daily
+Persistent=true
+[Install]
+WantedBy=timers.target

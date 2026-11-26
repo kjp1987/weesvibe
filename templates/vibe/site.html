@@ -1,0 +1,194 @@
+{% extends "vibe/app.html" %}{% block title %}{{ site.name }} · WEESvibe{% endblock %}{% block content %}
+<style>
+.vb-cols{display:grid;grid-template-columns:2fr 1fr;gap:14px}
+@media(max-width:1000px){.vb-cols{grid-template-columns:1fr}}
+.vb-np{font-size:20px;font-weight:700;margin:4px 0}
+.vb-ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.vb-ctl form{display:inline-flex;gap:6px;align-items:center;margin:0}
+.vb-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.vb-dot.on{background:#1f9d55}.vb-dot.off{background:#c0392b}
+input[type=range]{width:180px}
+.vb-days label{display:inline-block;margin-right:8px;font-weight:400}
+.vb-days ul{list-style:none;padding:0;margin:0;display:flex;gap:8px;flex-wrap:wrap}
+.vb-days > div{display:flex;gap:12px;flex-wrap:wrap}
+code.inst{display:block;white-space:pre-wrap;word-break:break-all;background:#0f1a20;color:#cfe;padding:8px;border-radius:6px;font-size:12px}
+</style>
+<div class="row" style="justify-content:space-between">
+  <div><div class="small muted">{{ site.group.name }}</div><h1>{{ site.name }}</h1>
+    <p class="sub">{{ site.address|default:"" }} {% if site.clean_only %}<span class="pill ok">clean versions only</span>{% endif %}</p></div>
+  <div class="row"><a class="btn" href="{% url 'vibe:site_edit' site.pk %}">Edit venue</a><a class="btn" href="{% url 'vibe:index' %}">All venues</a></div>
+</div>
+
+{% if live_game %}{% with st=live_game_info.state %}
+<div class="card" style="border:2px solid var(--brand);background:linear-gradient(90deg,rgba(124,92,255,.07),#fff)">
+  <div class="row" style="justify-content:space-between"><h2 style="margin:0">🔴 Live: {{ live_game.game.name }} <span class="small muted">{{ live_game.game.get_kind_display }}</span></h2>
+  <div class="row"><a class="btn small primary" href="{% url 'vibe:run' live_game.pk %}">Open controls</a><a class="btn small" href="{{ live_game_info.screen }}" target="_blank">TV view</a></div></div>
+  {% if live_game.game.kind == "quiz" %}
+    <div class="row" style="margin-top:10px;align-items:flex-start;gap:18px">
+      <div style="width:110px">{{ st.join_qr|safe }}</div>
+      <div style="flex:1;min-width:240px">
+        <div class="small"><b>Players join:</b> <a href="{{ live_game_info.join }}" target="_blank">{{ live_game_info.join }}</a> — scan, type a team name, play. No app.</div>
+        <div class="small" style="margin-top:6px"><b>{{ st.teams }}</b> teams · round {{ st.round }} of {{ st.rounds }} ({{ st.round_name }}){% if st.qn > 0 %} · question {{ st.qn }} of {{ st.qcount }}{% endif %} · <span class="pill">{{ st.phase }}</span></div>
+        {% if st.question %}<div style="margin-top:8px"><b>{{ st.question.q }}</b> <span class="small muted">({{ st.question.label }})</span><br>
+          <span class="small">Answer: <b>{% if st.question.options %}{% for o in st.question.options %}{% if forloop.counter0 == st.host_answer %}{{ o }}{% endif %}{% endfor %}{% else %}{{ st.host_answer }}{% endif %}</b> · {{ st.answered }} answered</span></div>
+          {% if st.answers %}<table class="small" style="margin-top:6px"><tr><th>Team</th><th>Answer</th><th>Time</th><th></th><th>Pts</th></tr>{% for a in st.answers %}<tr><td>{{ a.team }}</td><td>{{ a.value }}</td><td>{{ a.secs }}s</td><td>{% if a.correct %}✔{% elif a.correct is False %}✘{% else %}?{% endif %}</td><td>{{ a.points }}</td></tr>{% endfor %}</table>{% endif %}{% endif %}
+      </div>
+      <div style="min-width:200px"><b class="small">Leaderboard</b>{% for t in st.board|slice:":8" %}<div class="small">{{ forloop.counter }}. {{ t.name }} — <b>{{ t.score }}</b>{% if t.joker is not None %} 🃏{% endif %}</div>{% empty %}<div class="small muted">No teams yet.</div>{% endfor %}</div>
+    </div>
+  {% elif st.range %}<p class="small">Tickets in play: <b>{{ st.range.0 }}</b> – <b>{{ st.range.1 }}</b> · {{ st.pattern_label }}{% if st.called %} · {{ st.called|length }} called{% endif %}{% if st.winners %} · 🏆 {% for w in st.winners %}{{ w.serial }} {% endfor %}{% endif %}</p>{% endif %}
+</div>{% endwith %}{% endif %}
+<div class="vb-cols">
+<div>
+  <div class="card"><h2>Now</h2>
+    {% for p in summary.players %}
+      <div style="margin-bottom:12px" data-player="{{ p.id }}">
+        <div class="small muted"><span class="vb-dot {% if p.online %}on{% else %}off{% endif %}"></span>{{ p.name }}{% if p.zone %} · {{ p.zone }}{% endif %} — {% if p.online %}online{% else %}offline{% if p.last_seen %}, last seen {{ p.last_seen|slice:":16" }}{% endif %}{% endif %}</div>
+        <div class="vb-np">{% if p.playing.title %}♪ {{ p.playing.title }} <span class="muted" style="font-weight:400">— {{ p.playing.artist }}</span>{% else %}<span class="muted">{{ p.state }}</span>{% endif %}</div>
+        <div class="small muted">{% if p.override %}Override: {{ p.override }} · {% endif %}{% if p.block %}Block: {{ p.block }} · {% endif %}Volume {{ p.volume|default:"–" }}% · Screen {{ p.screen|default:"off" }}{% if p.temp %} · {{ p.temp }}°C{% endif %}{% if p.cache.tracks %} · {{ p.cache.tracks }} tracks cached{% endif %}</div>
+        {% for e in p.errors %}<div class="small" style="color:#a33">⚠ {{ e }}</div>{% endfor %}
+      </div>
+    {% empty %}<p class="muted">No player yet — add one below.</p>{% endfor %}
+    <p class="small muted">Scheduled now: <b>{{ summary.block|default:"nothing" }}</b> → {{ summary.playlist|default:"silence" }}</p>
+
+    <div class="vb-ctl">
+      <form method="post" action="{% url 'vibe:control' site.pk %}">{% csrf_token %}<input type="hidden" name="kind" value="skip"><button class="btn">⏭ Skip</button></form>
+      <form method="post" action="{% url 'vibe:control' site.pk %}">{% csrf_token %}<input type="hidden" name="kind" value="volume">
+        <input type="range" name="volume" min="0" max="100" value="{{ summary.players.0.volume|default:site.default_volume }}" oninput="this.nextElementSibling.textContent=this.value+'%'"><span class="small">{{ summary.players.0.volume|default:site.default_volume }}%</span>
+        <button class="btn">Set volume</button></form>
+    </div>
+    <div class="vb-ctl">
+      <form method="post" action="{% url 'vibe:control' site.pk %}">{% csrf_token %}<input type="hidden" name="kind" value="override">
+        <select name="playlist">{% for pl in playlists %}<option value="{{ pl.pk }}">{% if pl.kind == "video" %}🎬 {% endif %}{{ pl.name }} ({{ pl.n }})</option>{% endfor %}</select>
+        for <select name="hours"><option value="0.5">30 min</option><option value="1">1 hour</option><option value="2" selected>2 hours</option><option value="4">4 hours</option><option value="8">8 hours</option></select>
+        <button class="btn">Play this instead</button></form>
+      <form method="post" action="{% url 'vibe:control' site.pk %}">{% csrf_token %}<input type="hidden" name="kind" value="clear_override"><button class="btn">Back to schedule</button></form>
+    </div>
+    {% if site_messages %}<div class="vb-ctl">
+      <form method="post" action="{% url 'vibe:control' site.pk %}">{% csrf_token %}<input type="hidden" name="kind" value="message">
+        <select name="message">{% for m in site_messages %}<option value="{{ m.pk }}">{{ m.name }}</option>{% endfor %}</select>
+        <button class="btn">📢 Play message now</button></form>
+    </div>{% endif %}
+    <div class="vb-ctl">
+      <form method="post" action="{% url 'vibe:control' site.pk %}">{% csrf_token %}<input type="hidden" name="kind" value="sync"><button class="btn small">Sync now</button></form>
+      <form method="post" action="{% url 'vibe:control' site.pk %}" onsubmit="return confirm('Restart the player software?')">{% csrf_token %}<input type="hidden" name="kind" value="restart"><button class="btn small">Restart player</button></form>
+      <form method="post" action="{% url 'vibe:control' site.pk %}" onsubmit="return confirm('Reboot the box? Music stops for about a minute.')">{% csrf_token %}<input type="hidden" name="kind" value="reboot"><button class="btn small">Reboot box</button></form>
+    </div>
+  </div>
+
+  <div class="card"><h2>Schedule</h2>
+    <table>
+      <tr><th>Block</th><th>Days</th><th>Time</th><th>Music</th><th>Volume</th><th>Screen</th><th></th></tr>
+      {% for b in schedules %}
+      <tr{% if not b.active %} class="muted"{% endif %}>
+        <td>{{ b.name|default:"—" }}{% if b.priority %} <span class="chip">priority {{ b.priority }}</span>{% endif %}</td>
+        <td class="small">{% for d in b.days %}{% for k, v in days.items %}{% if k == d %}{{ v }} {% endif %}{% endfor %}{% endfor %}</td>
+        <td class="mono">{{ b.start|time:"H:i" }}–{{ b.end|time:"H:i" }}</td>
+        <td>{% if b.stream %}📡 {{ b.stream.name }}<div class="small muted">fallback: {{ b.playlist.name|default:"silence" }}</div>{% else %}{{ b.playlist.name|default:"silence" }}{% endif %}
+          {% if b.video_playlist and b.video_share %}<div class="small muted">🎬 + {{ b.video_share }}% {{ b.video_playlist.name }}</div>{% endif %}</td><td>{{ b.volume }}%</td>
+        <td>{% if b.campaign %}🔁 {{ b.campaign.name }}{% elif b.layout %}{{ b.layout.name }}{% else %}off{% endif %}</td>
+        <td><form method="post" action="{% url 'vibe:schedule_delete' b.pk %}" onsubmit="return confirm('Remove this block?')">{% csrf_token %}<button class="btn small">Remove</button></form></td>
+      </tr>
+      {% empty %}<tr><td colspan="7" class="muted">No blocks yet. Outside any block the venue plays {{ site.default_playlist.name|default:"nothing" }}{% if site.default_playlist %} at {{ site.default_volume }}%{% endif %}.</td></tr>
+      {% endfor %}
+    </table>
+    <h3 style="margin-top:14px">Add a block</h3>
+    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="schedule">
+      {{ form.non_field_errors }}
+      <div class="row" style="gap:10px;flex-wrap:wrap;align-items:flex-end">
+        <label>Name {{ form.name }}</label><label>From {{ form.start }}</label><label>To {{ form.end }}</label>
+        <label>Music {{ form.playlist }}</label><label>or live stream {{ form.stream }}</label><label>Volume {{ form.volume }}</label>
+        <label>Mix in music videos {{ form.video_playlist }}</label><label>% of the time <input type="number" name="video_share" value="{{ form.video_share.value|default:0 }}" min="0" max="100" style="width:70px"></label>
+        <label>Screen layout {{ form.layout }}</label><label>or campaign {{ form.campaign }}</label><label>Priority {{ form.priority }}</label>
+      </div>
+      <div class="vb-days" style="margin:8px 0">{{ form.days }}</div>
+      {% for f in form %}{{ f.errors }}{% endfor %}
+      <button class="btn primary">Add block</button>
+    </form>
+  </div>
+</div>
+
+<div>
+  <div class="card"><h2>Screen</h2>
+    {% for p in players %}
+      <div style="margin-bottom:10px">
+        <div class="small muted">{{ p.name }} · {{ p.status.screen|default:"off" }}</div>
+        <img id="shot-{{ p.pk }}" src="{% if p.screenshot %}{% url 'vibe:shot_file' p.pk %}?t={{ p.screenshot_at|date:'U' }}{% endif %}" alt="Latest screenshot"
+             style="width:100%;aspect-ratio:16/9;object-fit:contain;background:#000;border-radius:6px;{% if not p.screenshot %}display:none{% endif %}">
+        <div class="small muted" id="shot-at-{{ p.pk }}">{% if p.screenshot_at %}Screenshot {{ p.screenshot_at|date:"D H:i:s" }}{% else %}No screenshot yet{% endif %}</div>
+        <div class="vb-ctl" style="margin-top:6px">
+          <button class="btn small" type="button" onclick="vbWatch({{ p.pk }}, this)">👁 Watch live</button>
+          <button class="btn small" type="button" onclick="vbListen({{ p.pk }}, this)" {% if not listen_ready %}disabled title="Needs an Icecast server configured in WSS (VIBE_ICECAST_*)"{% endif %}>🎧 Listen in</button>
+          <audio id="aud-{{ p.pk }}" controls style="display:none;width:100%;margin-top:6px"></audio>
+        </div>
+      </div>
+    {% endfor %}
+    {% if layouts %}<form method="post" action="{% url 'vibe:control' site.pk %}" class="row" style="gap:6px;flex-wrap:wrap">{% csrf_token %}<input type="hidden" name="kind" value="takeover">
+      <select name="layout">{% for l in layouts %}<option value="{{ l.pk }}">{{ l.name }}</option>{% endfor %}</select>
+      for <select name="minutes"><option value="5">5 min</option><option value="15" selected>15 min</option><option value="60">1 hour</option><option value="120">2 hours</option><option value="240">4 hours</option></select>
+      <button class="btn small">Take over screen</button></form>
+    <form method="post" action="{% url 'vibe:control' site.pk %}" style="margin-top:6px">{% csrf_token %}<input type="hidden" name="kind" value="clear_takeover"><button class="btn small">End takeover</button></form>{% endif %}
+    <p class="small" style="margin-top:8px"><a href="{% url 'vibe:proof' site.pk %}">Proof of play →</a></p>
+  </div>
+
+  <div class="card"><h2>Players</h2>
+    {% for p in players %}
+      <div style="margin-bottom:12px">
+        <b>{{ p.name }}</b>{% if p.zone %} <span class="chip">{{ p.zone }}</span>{% endif %}
+        <span class="pill {% if p.online %}ok{% endif %}">{% if p.online %}online{% else %}offline{% endif %}</span>
+        <div class="small muted">{% if p.version %}v{{ p.version }} · {% endif %}{{ p.ip|default:"" }}</div>
+        <details><summary class="small">Install on a Raspberry Pi</summary>
+          <p class="small">On a fresh Raspberry Pi OS Lite (64-bit), signed in as the default user, run:</p>
+          <code class="inst">curl -fsSL "{{ request.scheme }}://{{ request.get_host }}/api/vibe/install.sh?token={{ p.token }}" | sudo bash</code>
+          <form method="post" action="{% url 'vibe:player_token' p.pk %}" style="margin-top:6px" onsubmit="return confirm('Issue a new token? The box stops syncing until reinstalled.')">{% csrf_token %}<button class="btn small">New token</button></form>
+          <form method="post" action="{% url 'vibe:player_delete' p.pk %}" style="margin-top:6px" onsubmit="return confirm('Remove this player?')">{% csrf_token %}<button class="btn small">Remove player</button></form>
+        </details>
+      </div>
+    {% endfor %}
+    <form method="post" action="{% url 'vibe:player_new' site.pk %}" class="row" style="gap:6px">{% csrf_token %}
+      <input name="name" placeholder="Player name" style="width:120px"><input name="zone" placeholder="Zone (e.g. Garden)" style="width:130px"><button class="btn small">Add player</button></form>
+  </div>
+
+  <div class="card"><h2>Recently played</h2><p class="small muted">{{ plays_week }} plays in the last 7 days</p>
+    <table class="small" id="vb-plays">
+      {% for p in plays %}<tr><td class="mono">{{ p.started_at|date:"D H:i" }}</td><td>{% if p.kind == "message" %}📢 {% endif %}{{ p.title }}{% if p.artist %} <span class="muted">— {{ p.artist }}</span>{% endif %}</td></tr>
+      {% empty %}<tr><td class="muted">Nothing yet.</td></tr>{% endfor %}
+    </table>
+  </div>
+
+  <div class="card"><h2>Remote commands</h2>
+    <table class="small">
+      {% for c in commands %}<tr><td class="mono">{{ c.created_at|date:"j M H:i" }}</td><td>{{ c.get_kind_display }}</td><td>{{ c.player.name }}</td><td><span class="pill {% if c.status == 'done' %}ok{% endif %}">{{ c.status }}</span></td></tr>
+      {% empty %}<tr><td class="muted">None yet.</td></tr>{% endfor %}
+    </table>
+  </div>
+</div>
+</div>
+<script>
+var vbBusy=false;
+function vbPost(url, data){ return fetch(url,{method:"POST",headers:{"X-CSRFToken":"{{ csrf_token }}","Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams(data)}).then(function(r){return r.json();}); }
+function vbWatch(pk, btn){
+  var on = !btn.classList.contains("primary"); vbBusy = on;
+  vbPost("/vibe/players/"+pk+"/live/",{what:"watch",on:on?"1":"0"}).then(function(){
+    btn.classList.toggle("primary",on); btn.textContent = on ? "👁 Watching… (stop)" : "👁 Watch live";
+    if(on) vbPoll(pk);
+  });
+}
+function vbPoll(pk){
+  fetch("/vibe/players/"+pk+"/shot.json",{cache:"no-store"}).then(function(r){return r.json();}).then(function(d){
+    if(d.url){ var i=document.getElementById("shot-"+pk); i.style.display=""; i.src=d.url+"?t="+Date.now();
+      document.getElementById("shot-at-"+pk).textContent="Screenshot "+new Date(d.at).toLocaleTimeString(); }
+    if(d.watching) setTimeout(function(){ vbPoll(pk); }, 3000);
+  });
+}
+function vbListen(pk, btn){
+  var on = !btn.classList.contains("primary"), a=document.getElementById("aud-"+pk); vbBusy = on;
+  vbPost("/vibe/players/"+pk+"/live/",{what:"listen",on:on?"1":"0"}).then(function(d){
+    if(d.error){ alert(d.error); return; }
+    btn.classList.toggle("primary",on); btn.textContent = on ? "🎧 Listening… (stop)" : "🎧 Listen in";
+    if(on && d.url){ a.style.display=""; a.src=d.url; setTimeout(function(){ a.play().catch(function(){}); }, 4000); }
+    else { a.pause(); a.removeAttribute("src"); a.style.display="none"; }
+  });
+}
+setTimeout(function(){ if(!vbBusy && !document.querySelector('form:focus-within')) location.reload(); }, 30000);
+</script>
+{% endblock %}

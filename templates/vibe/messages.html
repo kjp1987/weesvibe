@@ -1,0 +1,14 @@
+{% extends "vibe/app.html" %}{% block title %}Messages · WEESvibe{% endblock %}{% block content %}
+<div class="row" style="justify-content:space-between"><div><h1>Messages &amp; adverts</h1><p class="sub">Announcements and adverts played between songs.</p></div>
+<a class="btn primary" href="{% url 'vibe:message_new' %}">Add message</a></div>
+
+<div class="card"><table>
+  <tr><th>Name</th><th>Customer</th><th>Every</th><th>When</th><th>Venues</th><th>Listen</th><th></th></tr>
+  {% for m in items %}<tr{% if not m.active %} class="muted"{% endif %}><td><a href="{% url 'vibe:message_edit' m.pk %}">{{ m.name }}</a>{% if not m.active %} <span class="chip">paused</span>{% endif %}</td><td>{{ m.group.name }}</td><td>{{ m.every_songs }} songs</td>
+    <td class="small">{% if m.start %}{{ m.start|time:"H:i" }}–{{ m.end|time:"H:i" }}{% else %}all day{% endif %}{% if m.starts_on or m.ends_on %}<br>{{ m.starts_on|date:"j M"|default:"…" }} → {{ m.ends_on|date:"j M"|default:"…" }}{% endif %}</td>
+    <td class="small">{% for s in m.sites.all %}{{ s.name }}{% if not forloop.last %}, {% endif %}{% empty %}all venues{% endfor %}</td>
+    <td>{% if m.audio %}<audio controls preload="none" src="{% url 'vibe:message_file' m.pk %}" style="height:30px"></audio>{% endif %}</td>
+    <td><form method="post" action="{% url 'vibe:message_delete' m.pk %}" onsubmit="return confirm('Delete?')">{% csrf_token %}<button class="btn small">Delete</button></form></td></tr>
+  {% empty %}<tr><td colspan="7" class="muted">No messages yet.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

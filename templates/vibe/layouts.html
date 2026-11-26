@@ -1,0 +1,28 @@
+{% extends "vibe/app.html" %}{% block title %}Screens · WEESvibe{% endblock %}{% block content %}
+<h1>Screens</h1><p class="sub">Layouts split a screen into zones, each playing widgets (images, video, text, tickers, news, weather, clock, countdown, web pages, now playing, live video). Campaigns rotate layouts; interrupts drop a layout in on a timer.</p>
+
+<div class="card"><h2>Layouts</h2>
+<table><tr><th>Layout</th><th>Customer</th><th>Zones</th><th>Updated</th></tr>
+{% for l in items %}<tr><td><a href="{% url 'vibe:layout' l.pk %}">{{ l.name }}</a></td><td>{{ l.group.name }}</td><td>{{ l.n }}</td><td class="small">{{ l.updated_at|date:"j M H:i" }}</td></tr>
+{% empty %}<tr><td colspan="4" class="muted">No layouts yet.</td></tr>{% endfor %}</table>
+<form method="post" class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap">{% csrf_token %}
+  <input name="name" placeholder="New layout, e.g. Bar TV" required>
+  <select name="template"><option value="full">Full screen</option><option value="sidebar">Main + side + ticker</option><option value="l-shape">L-shape</option><option value="split">Split 50/50</option></select>
+  {% if pick_group %}<select name="group">{% for g in groups %}<option value="{{ g.pk }}">{{ g.name }}</option>{% endfor %}</select>{% endif %}
+  <button class="btn primary">Create layout</button></form></div>
+
+<div class="card"><h2>Campaigns <span class="small muted">(rotate layouts)</span></h2>
+<table><tr><th>Campaign</th><th>Customer</th><th>Layouts</th></tr>
+{% for c in campaigns %}<tr><td><a href="{% url 'vibe:campaign' c.pk %}">{{ c.name }}</a></td><td>{{ c.group.name }}</td><td>{{ c.n }}</td></tr>
+{% empty %}<tr><td colspan="3" class="muted">None yet.</td></tr>{% endfor %}</table>
+<form method="post" action="{% url 'vibe:campaign_new' %}" class="row" style="gap:8px;margin-top:12px">{% csrf_token %}
+  <input name="name" placeholder="New campaign" required>
+  {% if pick_group %}<select name="group">{% for g in groups %}<option value="{{ g.pk }}">{{ g.name }}</option>{% endfor %}</select>{% endif %}
+  <button class="btn">Create campaign</button></form></div>
+
+<div class="card"><h2>Interrupts <span class="small muted">(a layout every N minutes)</span></h2>
+<table><tr><th>Name</th><th>Layout</th><th>Every</th><th>Shows for</th><th></th></tr>
+{% for i in interrupts %}<tr{% if not i.active %} class="muted"{% endif %}><td><a href="{% url 'vibe:interrupt_edit' i.pk %}">{{ i.name }}</a></td><td>{{ i.layout.name }}</td><td>{{ i.every_minutes }} min</td><td>{{ i.seconds }} s</td><td>{% if not i.active %}paused{% endif %}</td></tr>
+{% empty %}<tr><td colspan="5" class="muted">None yet.</td></tr>{% endfor %}</table>
+<a class="btn" style="margin-top:12px" href="{% url 'vibe:interrupt_new' %}">Add interrupt</a></div>
+{% endblock %}

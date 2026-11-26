@@ -1,0 +1,21 @@
+{% extends "vibe/app.html" %}
+{% block title %}Play history{% endblock %}
+{% block heading %}Play history{% endblock %}
+{% block actions %}<a class="btn" href="?csv=1&amp;days={{ request.GET.days|default:7 }}{% if request.GET.site %}&amp;site={{ request.GET.site }}{% endif %}">Download CSV</a>{% endblock %}
+{% block content %}
+<form class="row" style="margin-bottom:14px">
+  <select name="site" onchange="this.form.submit()"><option value="">All venues</option>{% for s in sites %}<option value="{{ s.pk }}"{% if request.GET.site == s.pk|stringformat:"d" %} selected{% endif %}>{{ s.name }}</option>{% endfor %}</select>
+  <select name="kind" onchange="this.form.submit()"><option value="">Music + messages</option><option value="music"{% if request.GET.kind == "music" %} selected{% endif %}>Music only</option><option value="message"{% if request.GET.kind == "message" %} selected{% endif %}>Messages only</option></select>
+  <select name="days" onchange="this.form.submit()"><option value="1"{% if request.GET.days == "1" %} selected{% endif %}>Last 24 hours</option><option value="7"{% if not request.GET.days or request.GET.days == "7" %} selected{% endif %}>Last 7 days</option><option value="30"{% if request.GET.days == "30" %} selected{% endif %}>Last 30 days</option><option value="90"{% if request.GET.days == "90" %} selected{% endif %}>Last 90 days</option></select>
+  <span class="muted small">{{ total }} plays</span>
+</form>
+<div style="display:grid;grid-template-columns:2fr 1fr;gap:16px">
+<div class="card" style="padding:0"><table>
+  <tr><th style="padding-left:20px">Played</th><th>Venue</th><th>Title</th><th>Artist</th></tr>
+  {% for p in plays %}<tr><td class="mono small" style="padding-left:20px">{{ p.started_at|date:"D j M H:i" }}</td><td class="small">{{ p.player.site.name }}</td>
+    <td>{% if p.kind == "message" %}📢 {% endif %}{{ p.title }}</td><td class="muted">{{ p.artist }}</td></tr>
+  {% empty %}<tr><td colspan="4"><div class="empty"><div class="big">🎧</div>Nothing played yet.</div></td></tr>{% endfor %}
+</table></div>
+<div class="card"><h2>Most played</h2><table>{% for t in top %}<tr><td>{{ forloop.counter }}</td><td><b>{{ t.title }}</b><div class="small muted">{{ t.artist }}</div></td><td class="small">{{ t.n }}×</td></tr>{% empty %}<tr><td class="muted">—</td></tr>{% endfor %}</table></div>
+</div>
+{% endblock %}

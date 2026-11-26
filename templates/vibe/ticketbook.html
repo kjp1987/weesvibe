@@ -1,0 +1,19 @@
+{% extends "vibe/app.html" %}
+{% block title %}{{ b.name }}{% endblock %}
+{% block heading %}{{ b.name }}{% endblock %}
+{% block content %}
+<p class="sub">{{ b.game.name }} · {{ b.game.get_kind_display }} · serials <span class="mono">{{ b.first_serial }}</span> to <span class="mono">{{ b.last_serial }}</span> ({{ b.count }} tickets){% if b.price %} · {{ b.price }}{% endif %}</p>
+<div class="row" style="align-items:flex-start;gap:18px">
+<div class="card" style="flex:1;min-width:300px"><h2>🖨 Print tickets</h2>
+  <form method="get" action="{% url 'vibe:tickets_print' b.pk %}" target="_blank" class="row">
+    <label>From <input name="from" value="{{ b.first }}" type="number" min="{{ b.first }}" max="{{ b.last }}" style="width:110px"></label>
+    <label>To <input name="to" value="{% if b.count > 60 %}{{ b.first|add:59 }}{% else %}{{ b.last }}{% endif %}" type="number" min="{{ b.first }}" max="{{ b.last }}" style="width:110px"></label>
+    <label><input type="checkbox" name="qr" value="1" checked> QR code (players see their ticket on their phone)</label>
+    <button class="btn primary">Open print sheet</button>
+  </form>
+  <p class="small muted">Up to {{ max_print }} tickets per print run — {% if b.game.kind == "raffle" %}10{% else %}6{% endif %} per A4 page. Use your browser's Print → Save as PDF to keep a copy. Print any range, e.g. the 101–200 you'll sell tonight; when you start the game, put the same range in so only those tickets can win.</p>
+</div>
+{% if sample %}<div class="card"><h2>Sample — {{ sample.serial }}</h2>{% include "vibe/_ticket.html" with t=sample %}</div>{% endif %}
+</div>
+{% if runs %}<div class="card"><h2>Games played with this book</h2><table>{% for r in runs %}<tr><td>{{ r.site.name }}</td><td class="small">{{ r.started_at|date:"D j M H:i" }}</td><td class="small mono">{{ r.serial_from }}–{{ r.serial_to }}</td><td>{% for w in r.state.winners %}<span class="pill ok">{{ w.serial }} · {{ w.pattern }}</span> {% endfor %}</td><td>{% if r.active %}<a class="btn small primary" href="{% url 'vibe:run' r.pk %}">Live</a>{% endif %}</td></tr>{% endfor %}</table></div>{% endif %}
+{% endblock %}

@@ -1,0 +1,258 @@
+{% extends "vibe/app.html" %}
+{% block title %}{% if kind == "video" %}Music videos{% else %}Browse music{% endif %}{% endblock %}
+{% block heading %}{% if kind == "video" %}Music videos{% else %}Browse music{% endif %}{% endblock %}
+{% block actions %}<a class="btn" href="{% url 'vibe:playlist_new' %}?kind={{ kind }}">✨ Auto-build a playlist</a>{% endblock %}
+{% block head %}
+<style>
+.lib{display:grid;grid-template-columns:270px 1fr;gap:18px;align-items:start}
+@media(max-width:1000px){.lib{grid-template-columns:1fr}}
+.filters{position:sticky;top:76px}
+.search{position:relative}
+.search input{width:100%;padding:11px 14px 11px 38px;border-radius:12px;font-size:15px}
+.search svg{position:absolute;left:12px;top:12px;width:17px;height:17px;color:var(--mute)}
+.fgroup{margin-top:16px}
+.fgroup .ft{font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font:inherit;font-size:12.5px;cursor:pointer;color:#344054}
+.chips button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.chips button small{opacity:.6;margin-left:3px}
+.kindsw{display:grid;grid-template-columns:1fr 1fr;background:#e9ecf3;border-radius:12px;padding:4px;gap:4px}
+.kindsw a{text-align:center;padding:8px;border-radius:9px;font-weight:600;color:#344054;text-decoration:none}
+.kindsw a.on{background:#fff;box-shadow:var(--shadow);color:var(--ink)}
+.rng{display:flex;gap:6px;align-items:center}.rng input{width:76px}
+.toggle{display:flex;align-items:center;gap:8px;font-weight:500;cursor:pointer}
+.bulk{display:flex;align-items:center;gap:10px;background:var(--side);color:#fff;border-radius:12px;padding:10px 14px;margin-bottom:12px;position:sticky;top:70px;z-index:3}
+.bulk select{background:#1f2937;color:#fff;border-color:#374151}
+.bulk .n{font-weight:700}
+.tl{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.tr{display:grid;grid-template-columns:28px 46px minmax(0,2.4fr) minmax(0,1.2fr) 60px 60px 60px 92px;gap:12px;align-items:center;padding:8px 14px;border-bottom:1px solid #f0f2f6}
+.tr:hover{background:#fafbff}
+.tr.hd{font-size:11px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;background:#fafbfc}
+.art{width:46px;height:46px;border-radius:9px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px;position:relative;cursor:pointer;overflow:hidden}
+.art .pl{position:absolute;inset:0;background:rgba(0,0,0,.45);display:none;place-items:center;font-size:16px}
+.art:hover .pl,.tr.playing .art .pl{display:grid}
+.ti{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ar{color:var(--mute);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tr.playing .ti{color:var(--brand)}
+.addbtn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px 10px;cursor:pointer;font-weight:600;font:inherit;font-size:12.5px}
+.addbtn:hover{border-color:var(--brand);color:var(--brand)}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.vcard{background:#fff;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);position:relative}
+.vcard .thumb{aspect-ratio:16/9;display:grid;place-items:center;color:#fff;font-size:30px;cursor:pointer;position:relative}
+.vcard .thumb .ini{position:absolute;left:12px;bottom:10px;font-size:15px;font-weight:800;opacity:.85}
+.vcard .thumb:after{content:"▶";position:absolute;width:46px;height:46px;border-radius:50%;background:rgba(0,0,0,.45);display:grid;place-items:center;font-size:16px}
+.vcard .meta{padding:10px 12px}
+.vcard .sel{position:absolute;top:8px;left:8px;width:18px;height:18px}
+.vcard .addbtn{position:absolute;top:8px;right:8px}
+.player{position:fixed;left:248px;right:0;bottom:0;background:var(--side);color:#fff;display:none;align-items:center;gap:14px;padding:10px 24px;z-index:30;box-shadow:0 -6px 20px rgba(0,0,0,.2)}
+.player.on{display:flex}
+.player audio{flex:1;max-width:520px;height:34px}
+.player .np b{display:block}
+.player .np span{color:#9aa6bd;font-size:12.5px}
+.modal{position:fixed;inset:0;background:rgba(5,8,15,.75);display:none;align-items:center;justify-content:center;z-index:40}
+.modal.on{display:flex}
+.modal .box{width:min(960px,92vw);background:#000;border-radius:14px;overflow:hidden}
+.modal video{width:100%;display:block;max-height:80vh}
+.modal .cap{color:#fff;padding:10px 14px;display:flex;justify-content:space-between;align-items:center}
+.more{text-align:center;padding:14px}
+.topbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.topbar .search{flex:1;min-width:240px}
+.topbar select{padding:9px 10px;border-radius:10px}
+.az{display:flex;flex-wrap:wrap;gap:3px;margin-bottom:12px}
+.az button{border:1px solid var(--line);background:#fff;border-radius:7px;min-width:28px;padding:4px 6px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;color:#344054}
+.az button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.count{color:var(--mute);font-size:13px;margin:0 0 8px}
+.pager{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;padding:16px 0}
+.pager button{border:1px solid var(--line);background:#fff;border-radius:8px;min-width:36px;padding:6px 10px;font:inherit;font-weight:600;cursor:pointer}
+.pager button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.pager button:disabled{opacity:.4;cursor:default}
+.pager input{width:64px;text-align:center}
+.art img,.thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.toast{position:fixed;right:24px;bottom:80px;background:#111827;color:#fff;padding:10px 16px;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.25);display:none;z-index:50}
+@media(max-width:900px){.player{left:0}.tr{grid-template-columns:24px 40px 1fr 70px}.tr .g,.tr .y,.tr .b{display:none}}
+</style>
+{% endblock %}
+{% block content %}
+<div class="lib">
+  <div class="filters card">
+    <div class="kindsw"><a class="{% if kind == 'audio' %}on{% endif %}" href="?kind=audio">🎵 Music</a><a class="{% if kind == 'video' %}on{% endif %}" href="?kind=video">🎬 Videos</a></div>
+    <div class="fgroup"><div class="ft">Genre</div><div class="chips" id="genres">
+      {% for g in genres|slice:":24" %}<button type="button" data-g="{{ g.genre }}">{{ g.genre }}<small>{{ g.n }}</small></button>{% empty %}<span class="muted small">Library not available.</span>{% endfor %}</div></div>
+    <div class="fgroup"><div class="ft">Decade</div><div class="chips" id="decades">
+      <button type="button" data-from="1970" data-to="1979">70s</button><button type="button" data-from="1980" data-to="1989">80s</button>
+      <button type="button" data-from="1990" data-to="1999">90s</button><button type="button" data-from="2000" data-to="2009">00s</button>
+      <button type="button" data-from="2010" data-to="2019">10s</button><button type="button" data-from="2020" data-to="2029">20s</button></div></div>
+    <div class="fgroup"><div class="ft">Tempo (BPM)</div><div class="rng"><input id="bpm_min" type="number" placeholder="from"> – <input id="bpm_max" type="number" placeholder="to"></div>
+      <div class="chips" style="margin-top:8px"><button type="button" data-bpm="60,100">Chilled</button><button type="button" data-bpm="100,120">Upbeat</button><button type="button" data-bpm="120,135">Party</button></div></div>
+    <div class="fgroup"><label class="toggle"><input type="checkbox" id="clean" checked> Clean versions only</label></div>
+    <div class="fgroup"><label class="toggle"><input type="checkbox" id="shuffle"> Surprise me (random mix)</label></div>
+    <p class="small muted" style="margin-top:16px">{% if kind == "video" %}{{ stats.video|default:0 }} music videos{% else %}{{ stats.audio|default:0 }} tracks{% endif %} in the WEES library.</p>
+  </div>
+
+  <div>
+    <div class="bulk" id="bulk" style="display:none">
+      <span><span class="n" id="nsel">0</span> selected</span>
+      <select id="target">{% for p in playlists %}<option value="{{ p.pk }}">{{ p.name }}{% if not p.group_id %} (WEES){% endif %}</option>{% empty %}<option value="">— make a playlist first —</option>{% endfor %}</select>
+      <button class="btn small primary" id="addsel">Add to playlist</button>
+      <button class="btn small" id="clearsel" style="background:transparent;color:#cbd5e1;border-color:#374151">Clear</button>
+      <span class="sp" style="flex:1"></span>
+      <a class="small" style="color:#c4b5fd" href="{% url 'vibe:playlists' %}">Manage playlists →</a>
+    </div>
+    <div class="topbar">
+      <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="2"/></svg>
+        <input id="q" type="search" placeholder="Search {% if kind == 'video' %}music videos{% else %}every song{% endif %} — artist, title or file name…" autocomplete="off"></div>
+      <select id="sort" title="Sort">
+        <option value="artist">Artist A–Z (best match when searching)</option><option value="title">Title A–Z</option><option value="newest">Newest added</option>
+        <option value="year">Year (newest)</option><option value="oldest">Year (oldest)</option><option value="bpm">BPM</option><option value="longest">Longest</option>
+      </select>
+      <select id="per" title="Per page"><option>25</option><option selected>50</option><option>100</option><option>200</option></select>
+    </div>
+    <div class="az" id="az"><button type="button" data-l="" class="on">All</button>{% for l in "#ABCDEFGHIJKLMNOPQRSTUVWXYZ" %}<button type="button" data-l="{{ l }}">{{ l }}</button>{% endfor %}</div>
+    <p class="count" id="count"></p>
+    <div id="results"></div>
+    <div class="pager" id="pager"></div>
+  </div>
+</div>
+
+<div class="player" id="player"><div class="np"><b id="p-title">—</b><span id="p-artist"></span></div><audio id="audio" controls></audio><button class="btn small" id="p-add">+ Add to playlist</button><button class="btn small" style="background:transparent;color:#cbd5e1;border-color:#374151" onclick="closePlayer()">✕</button></div>
+<div class="modal" id="vmodal" onclick="if(event.target===this)closeVideo()"><div class="box"><video id="vplayer" controls></video><div class="cap"><span id="v-title"></span><span><button class="btn small" id="v-add">+ Add to playlist</button> <button class="btn small" onclick="closeVideo()">Close</button></span></div></div></div>
+<div class="toast" id="toast"></div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function(){
+  var KIND = "{{ kind }}", sel = new Map(), page = 1, pages = 1, letter = "", current = null, timer = null;
+  var $ = function(id){ return document.getElementById(id); };
+  var genres = new Set(), dec = null;
+  function hue(s){ var h=0; for(var i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))%360; return h; }
+  function art(r){ var h=hue((r.artist||r.title||"?")); return "linear-gradient(135deg,hsl("+h+",70%,52%),hsl("+((h+50)%360)+",75%,38%))"; }
+  function initials(r){ return ((r.artist||r.title||"?").replace(/[^A-Za-z0-9 ]/g,"").trim().split(/\s+/).slice(0,2).map(function(w){return w[0];}).join("")||"♪").toUpperCase(); }
+  function img(r){ return r.art ? '<img loading="lazy" alt="" src="'+r.art+'" onerror="this.remove()">' : ""; }
+  function pager(){
+    var h = [], b = function(p, label, on, dis){ h.push('<button type="button" data-p="'+p+'"'+(on?' class="on"':'')+(dis?' disabled':'')+'>'+label+'</button>'); };
+    if (pages <= 1) { $("pager").innerHTML = ""; return; }
+    b(1, "«", false, page === 1); b(page - 1, "‹ Prev", false, page === 1);
+    var lo = Math.max(1, page - 3), hi = Math.min(pages, page + 3);
+    if (lo > 1) h.push('<span class="muted">…</span>');
+    for (var i = lo; i <= hi; i++) b(i, i, i === page);
+    if (hi < pages) h.push('<span class="muted">…</span>');
+    b(page + 1, "Next ›", false, page === pages); b(pages, "»", false, page === pages);
+    h.push('<span class="small muted">Page</span><input id="goto" type="number" min="1" max="'+pages+'" value="'+page+'"><span class="small muted">of '+pages.toLocaleString()+'</span>');
+    $("pager").innerHTML = h.join("");
+  }
+  function go(p){ page = Math.max(1, Math.min(pages, p)); load(); window.scrollTo({top: 0, behavior: "smooth"}); }
+  function mmss(s){ s=Math.round(s||0); return Math.floor(s/60)+":"+("0"+s%60).slice(-2); }
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
+  function toast(t){ var e=$("toast"); e.textContent=t; e.style.display="block"; clearTimeout(e._t); e._t=setTimeout(function(){e.style.display="none";},2600); }
+
+  function params(){
+    var p = new URLSearchParams({kind: KIND, page: page, per_page: $("per").value, sort: $("sort").value,
+                                 clean: $("clean").checked ? "1" : "0", shuffle: $("shuffle").checked ? "1" : "0"});
+    if (letter) p.set("letter", letter);
+    if ($("q").value.trim()) p.set("q", $("q").value.trim());
+    genres.forEach(function(g){ p.append("genre", g); });
+    if (dec) { p.set("year_from", dec[0]); p.set("year_to", dec[1]); }
+    if ($("bpm_min").value) p.set("bpm_min", $("bpm_min").value);
+    if ($("bpm_max").value) p.set("bpm_max", $("bpm_max").value);
+    return p;
+  }
+  function load(){
+    $("results").innerHTML = '<div class="card empty"><div class="big">⏳</div>Searching the library…</div>';
+    fetch("{% url 'vibe:library_search' %}?" + params(), {cache: "no-store"}).then(function(r){ return r.json(); }).then(function(d){
+      if (d.error) { $("results").innerHTML = '<div class="card empty"><div class="big">⚠️</div>'+esc(d.error)+'</div>'; return; }
+      render(d.results || []);
+      pages = d.pages || 1;
+      var n = d.total || 0, from = n ? (d.page - 1) * d.per_page + 1 : 0, to = Math.min(n, d.page * d.per_page);
+      $("count").textContent = $("shuffle").checked ? (n + " random picks") :
+        (n.toLocaleString() + (KIND === "video" ? " music videos" : " songs") + (n ? " · showing " + from.toLocaleString() + "–" + to.toLocaleString() : ""));
+      pager();
+      history.replaceState(null, "", "?" + params());
+    });
+  }
+  function render(rows){
+    if (!rows.length) { $("results").innerHTML = '<div class="card empty"><div class="big">🔍</div>Nothing matched — try fewer filters.</div>'; return; }
+    var h;
+    if (KIND === "video") {
+      h = '<div class="vgrid">' + rows.map(function(r){
+        return '<div class="vcard" data-id="'+r.id+'"><input type="checkbox" class="sel"'+(sel.has(r.id)?" checked":"")+'>'+
+          '<button class="addbtn" data-add="'+r.id+'">+ Add</button>'+
+          '<div class="thumb" style="background:'+art(r)+'" data-play="'+r.id+'"><span class="ini">'+esc(initials(r))+'</span>'+img(r)+'</div>'+
+          '<div class="meta"><div class="ti">'+esc(r.title)+(r.clean?'':' <span class="pill bad">E</span>')+'</div><div class="ar">'+esc([r.artist, r.genre, r.year, mmss(r.duration)].filter(Boolean).join(" · "))+'</div></div></div>';
+      }).join("") + '</div>';
+    } else {
+      h = '<div class="tl"><div class="tr hd"><span></span><span></span><span>Title</span><span>Genre</span><span class="y">Year</span><span class="b">BPM</span><span>Time</span><span></span></div>' +
+        rows.map(function(r){
+          return '<div class="tr" data-id="'+r.id+'"><input type="checkbox" class="sel"'+(sel.has(r.id)?" checked":"")+'>'+
+            '<div class="art" style="background:'+art(r)+'" data-play="'+r.id+'">'+esc(initials(r))+img(r)+'<span class="pl">▶</span></div>'+
+            '<div style="min-width:0"><div class="ti">'+esc(r.title)+(r.clean?'':' <span class="pill bad">E</span>')+'</div><div class="ar">'+esc(r.artist)+'</div></div>'+
+            '<div class="ar g">'+esc(r.genre||"")+'</div><div class="ar y">'+(r.year||"")+'</div><div class="ar b">'+(r.bpm?Math.round(r.bpm):"")+'</div>'+
+            '<div class="ar">'+mmss(r.duration)+'</div><div><button class="addbtn" data-add="'+r.id+'">+ Add</button></div></div>';
+        }).join("") + '</div>';
+    }
+    $("results").innerHTML = h;
+    window._rows = {}; rows.forEach(function(r){ window._rows[r.id] = r; });
+  }
+  function updateBulk(){ $("nsel").textContent = sel.size; $("bulk").style.display = sel.size ? "flex" : "none"; }
+  function addIds(ids){
+    var pl = $("target").value;
+    if (!pl) { toast("Create a playlist first (Playlists → New)."); return; }
+    fetch("/vibe/playlists/"+pl+"/add.json", {method:"POST", headers:{"Content-Type":"application/json","X-CSRFToken":"{{ csrf_token }}"},
+      body: JSON.stringify({ids: ids})}).then(function(r){ return r.json(); }).then(function(d){
+        toast(d.error ? d.error : ("Added "+d.added+" to "+$("target").selectedOptions[0].textContent+(d.skipped?" ("+d.skipped+" already in it)":"")));
+      });
+  }
+  function play(id){
+    var r = window._rows[id]; if (!r) return; current = id;
+    document.querySelectorAll(".tr.playing").forEach(function(e){ e.classList.remove("playing"); });
+    if (KIND === "video") {
+      $("vplayer").src = "/vibe/library/"+id+"/preview"; $("v-title").textContent = r.title + " — " + r.artist;
+      $("vmodal").classList.add("on"); $("vplayer").play().catch(function(){});
+    } else {
+      var row = document.querySelector('.tr[data-id="'+id+'"]'); if (row) row.classList.add("playing");
+      $("audio").src = "/vibe/library/"+id+"/preview"; $("audio").play().catch(function(){});
+      $("p-title").textContent = r.title; $("p-artist").textContent = r.artist; $("player").classList.add("on");
+    }
+  }
+  window.closePlayer = function(){ $("audio").pause(); $("player").classList.remove("on"); };
+  window.closeVideo = function(){ $("vplayer").pause(); $("vmodal").classList.remove("on"); };
+  $("p-add").onclick = $("v-add").onclick = function(){ if (current) addIds([current]); };
+
+  document.addEventListener("click", function(e){
+    var t = e.target;
+    if (t.dataset && t.dataset.play) { play(+t.dataset.play); return; }
+    if (t.closest && t.closest("[data-play]")) { play(+t.closest("[data-play]").dataset.play); return; }
+    if (t.dataset && t.dataset.add) { addIds([+t.dataset.add]); return; }
+  });
+  document.addEventListener("change", function(e){
+    if (e.target.classList.contains("sel")) {
+      var id = +(e.target.closest("[data-id]").dataset.id);
+      if (e.target.checked) sel.set(id, 1); else sel.delete(id);
+      updateBulk();
+    }
+  });
+  $("addsel").onclick = function(){ addIds(Array.from(sel.keys())); };
+  $("clearsel").onclick = function(){ sel.clear(); updateBulk(); document.querySelectorAll(".sel").forEach(function(c){ c.checked = false; }); };
+  $("genres").addEventListener("click", function(e){ var b = e.target.closest("button"); if (!b) return;
+    b.classList.toggle("on"); if (genres.has(b.dataset.g)) genres.delete(b.dataset.g); else genres.add(b.dataset.g); page = 1; load(); });
+  $("decades").addEventListener("click", function(e){ var b = e.target.closest("button"); if (!b) return;
+    var on = !b.classList.contains("on"); document.querySelectorAll("#decades button").forEach(function(x){ x.classList.remove("on"); });
+    if (on) { b.classList.add("on"); dec = [b.dataset.from, b.dataset.to]; } else dec = null; page = 1; load(); });
+  document.querySelectorAll("[data-bpm]").forEach(function(b){ b.onclick = function(){ var v=b.dataset.bpm.split(","); $("bpm_min").value=v[0]; $("bpm_max").value=v[1]; page = 1; load(); }; });
+  ["clean","shuffle","bpm_min","bpm_max"].forEach(function(id){ $(id).addEventListener("change", function(){ page = 1; load(); }); });
+  $("q").addEventListener("input", function(){ clearTimeout(timer); timer = setTimeout(function(){ page = 1; load(); }, 300); });
+  $("pager").addEventListener("click", function(e){ var b = e.target.closest("button[data-p]"); if (b && !b.disabled) go(+b.dataset.p); });
+  $("pager").addEventListener("change", function(e){ if (e.target.id === "goto") go(+e.target.value || 1); });
+  $("az").addEventListener("click", function(e){ var b = e.target.closest("button"); if (!b) return;
+    document.querySelectorAll("#az button").forEach(function(x){ x.classList.remove("on"); }); b.classList.add("on");
+    letter = b.dataset.l; page = 1; load(); });
+  ["sort","per"].forEach(function(id){ $(id).addEventListener("change", function(){ page = 1; load(); }); });
+  // restore from the address bar (back button / shared link)
+  (function(){ var u = new URLSearchParams(location.search);
+    if (u.get("q")) $("q").value = u.get("q"); if (u.get("sort")) $("sort").value = u.get("sort");
+    if (u.get("per_page")) $("per").value = u.get("per_page"); if (u.get("page")) page = +u.get("page") || 1;
+    if (u.get("letter")) { letter = u.get("letter"); document.querySelectorAll("#az button").forEach(function(x){ x.classList.toggle("on", x.dataset.l === letter); }); }
+  })();
+  load();
+})();
+</script>
+{% endblock %}

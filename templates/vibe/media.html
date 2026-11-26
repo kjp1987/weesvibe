@@ -1,0 +1,19 @@
+{% extends "vibe/app.html" %}{% block title %}Media · WEESvibe{% endblock %}{% block content %}
+<h1>Media library</h1><p class="sub">Images and videos for your screens. Use them in layout widgets.</p>
+
+<form method="post" enctype="multipart/form-data" class="card row" style="gap:8px;flex-wrap:wrap">{% csrf_token %}
+  <input type="file" name="files" multiple accept="image/*,video/*" required>
+  {% if pick_group %}<select name="group">{% for g in groups %}<option value="{{ g.pk }}">{{ g.name }}</option>{% endfor %}</select>{% endif %}
+  <button class="btn primary">Upload</button>
+  <span class="small muted">Best: 1920×1080 JPG/PNG; MP4 video (H.265/HEVC plays smoothest on the player).</span>
+</form>
+<div class="card"><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px">
+{% for m in items %}<div style="border:1px solid #d7e0e5;border-radius:8px;padding:6px">
+  {% if m.kind == "video" %}<video src="{% url 'vibe:media_file' m.pk %}" muted controls preload="metadata" style="width:100%;aspect-ratio:16/9;background:#000"></video>
+  {% elif m.kind == "image" %}<img src="{% url 'vibe:media_file' m.pk %}" alt="" style="width:100%;aspect-ratio:16/9;object-fit:cover;background:#000">
+  {% else %}<audio src="{% url 'vibe:media_file' m.pk %}" controls preload="none" style="width:100%"></audio>{% endif %}
+  <div class="small"><b>{{ m.name }}</b></div><div class="small muted">{{ m.group.name }} · {{ m.kind }} · {{ m.size|filesizeformat }}</div>
+  <form method="post" action="{% url 'vibe:media_delete' m.pk %}" onsubmit="return confirm('Delete {{ m.name|escapejs }}?')">{% csrf_token %}<button class="btn small">Delete</button></form>
+</div>{% empty %}<p class="muted">Nothing uploaded yet.</p>{% endfor %}
+</div></div>
+{% endblock %}

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><title>{{ b.name }} tickets {{ lo }}–{{ hi }}</title>
+<style>
+@page{size:A4;margin:8mm}
+*{box-sizing:border-box}
+body{font-family:Inter,Segoe UI,Arial,sans-serif;margin:0;color:#111;background:#e5e7eb}
+.bar{position:sticky;top:0;background:#111827;color:#fff;padding:10px 16px;display:flex;gap:12px;align-items:center;z-index:2}
+.bar button{background:#7c5cff;color:#fff;border:0;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer}
+.sheet{width:194mm;margin:10px auto;display:grid;grid-template-columns:1fr 1fr;gap:4mm;background:#fff;padding:4mm;page-break-after:always;break-after:page}
+.sheet.raffle{grid-template-columns:1fr}
+.t{border:1.6px dashed #6b7280;border-radius:3mm;padding:3mm;height:88mm;display:flex;flex-direction:column;gap:2mm;break-inside:avoid}
+.raffle .t{height:25mm;flex-direction:row;align-items:center;padding:2mm 4mm}
+.hd{display:flex;justify-content:space-between;align-items:flex-start;gap:3mm}
+.hd .v{font-weight:800;font-size:12pt;line-height:1.1}
+.hd .g{font-size:9pt;color:#444}
+.sn{font-family:ui-monospace,Menlo,monospace;font-weight:800;font-size:13pt;letter-spacing:.04em;background:#111;color:#fff;border-radius:2mm;padding:1mm 2.5mm;white-space:nowrap}
+.qr svg{width:20mm;height:20mm;display:block}
+.ft{font-size:7pt;color:#555;margin-top:auto;display:flex;justify-content:space-between;gap:2mm}
+.brand{font-weight:800;color:#7c5cff}
+.tkg{display:grid;gap:1mm}
+.tkg .c{border:1.2px solid #111;border-radius:1mm;display:grid;place-items:center;font-weight:800;font-size:13pt;height:10mm}
+.tkg.b90{grid-template-columns:repeat(9,1fr)}
+.tkg.b90 .blank{background:repeating-linear-gradient(45deg,#e5e7eb,#e5e7eb 1.2mm,#fff 1.2mm,#fff 2.4mm);border-color:#9ca3af}
+.tkg.b75{grid-template-columns:repeat(5,1fr);width:62mm;margin:0 auto}
+.tkg.b75 .c{height:8.5mm;font-size:12pt}
+.tkg.b75 .h{text-align:center;font-weight:900;font-size:12pt}
+.tkg.mus{grid-template-columns:repeat(5,1fr)}
+.tkg.mus .c{height:15mm;font-size:6.5pt;line-height:1.1;text-align:center;padding:.7mm;display:flex;flex-direction:column;justify-content:center;font-weight:700}
+.tkg.mus .c span{font-weight:400;font-size:5.8pt;color:#444}
+.stub{border-right:1.6px dashed #6b7280;padding-right:4mm;margin-right:4mm;width:45mm;font-size:8pt;height:100%;display:flex;flex-direction:column;justify-content:center;gap:1mm}
+.line{border-bottom:1px solid #999;height:4mm;width:100%}
+@media print{body{background:#fff}.bar{display:none}.sheet{margin:0;padding:0;width:auto}}
+</style></head>
+<body>
+<div class="bar"><b>{{ b.name }}</b> <span>{{ tickets|length }} tickets · {{ tickets.0.serial }} to {% with t=tickets|last %}{{ t.serial }}{% endwith %}</span><span style="flex:1"></span><button onclick="print()">🖨 Print / Save as PDF</button></div>
+{% for t in tickets %}{% if forloop.first or forloop.counter0|divisibleby:per_page %}<div class="sheet{% if b.game.kind == 'raffle' %} raffle{% endif %}">{% endif %}
+  <div class="t">
+  {% if b.game.kind == "raffle" %}
+    <div class="stub"><b>{{ t.serial }}</b><span>Name</span><div class="line"></div><span>Phone</span><div class="line"></div></div>
+    <div style="flex:1;display:flex;flex-direction:column;gap:1mm">
+      <div class="hd"><div><div class="v">{{ venue }}</div><div class="g">{{ b.game.name }}{% if b.game.config.prize %} · 🏆 {{ b.game.config.prize }}{% endif %}</div></div><span class="sn">{{ t.serial }}</span></div>
+      <div class="ft"><span>{% if b.price %}{{ b.price }} · {% endif %}{{ b.organiser }}</span><span>{{ b.footer }}</span></div>
+    </div>
+    {% if t.qr %}<div class="qr">{{ t.qr|safe }}</div>{% endif %}
+  {% else %}
+    <div class="hd"><div><div class="v">{{ venue }}</div><div class="g">{{ b.game.name }}{% if b.game.config.prize %} · 🏆 {{ b.game.config.prize }}{% endif %}</div><div style="margin-top:1.5mm"><span class="sn">{{ t.serial }}</span></div></div>{% if t.qr %}<div class="qr">{{ t.qr|safe }}</div>{% endif %}</div>
+    {% include "vibe/_ticket_print.html" %}
+    <div class="ft"><span>{% if b.price %}<b>{{ b.price }}</b> · {% endif %}{{ b.organiser }}</span><span>{{ b.footer }} · <span class="brand">WEESvibe</span></span></div>
+  {% endif %}
+  </div>
+{% if forloop.last or forloop.counter|divisibleby:per_page %}</div>{% endif %}{% endfor %}
+</body></html>

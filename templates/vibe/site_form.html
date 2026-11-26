@@ -1,0 +1,5 @@
+{% extends "vibe/app.html" %}{% block title %}{% if site %}Edit {{ site.name }}{% else %}New venue{% endif %} · WEESvibe{% endblock %}{% block content %}
+<h1>{% if site %}Edit {{ site.name }}{% else %}New venue{% endif %}</h1>
+<div class="card" style="max-width:640px"><form method="post">{% csrf_token %}{{ form.as_p }}
+<button class="btn primary">Save</button> <a class="btn" href="{% if site %}{% url 'vibe:site' site.pk %}{% else %}{% url 'vibe:index' %}{% endif %}">Cancel</a></form></div>
+{% endblock %}

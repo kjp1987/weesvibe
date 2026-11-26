@@ -1,0 +1,8 @@
+{% extends "vibe/app.html" %}{% block title %}Proof of play{% endblock %}{% block content %}
+<div class="row" style="justify-content:space-between"><div><h1>Proof of play</h1><p class="sub">{% if site %}{{ site.name }} — {% else %}All venues — {% endif %}what showed on the screens, when and for how long ({{ total }} entries).</p></div>
+<div class="row"><a class="btn" href="?days=7">7 days</a><a class="btn" href="?days=30">30 days</a>{% if site %}<a class="btn primary" href="?csv=1&amp;days={{ request.GET.days|default:7 }}">Download CSV</a><a class="btn" href="{% url 'vibe:site' site.pk %}">Back to venue</a>{% endif %}</div></div>
+{% if by_media %}<div class="card"><h2>Most shown media</h2><table>{% for m in by_media %}<tr><td>{{ m.media__name }}</td><td>{{ m.n }} times</td></tr>{% endfor %}</table></div>{% endif %}
+<div class="card"><table class="small"><tr><th>Started</th><th>Seconds</th><th>{% if not site %}Venue · {% endif %}Player</th><th>Layout</th><th>Widget</th><th>Media</th><th></th></tr>
+{% for r in rows %}<tr><td class="mono">{{ r.started_at|date:"D j M H:i:s" }}</td><td>{{ r.seconds }}</td><td>{% if not site %}{{ r.player.site.name }} · {% endif %}{{ r.player.name }}</td><td>{{ r.layout.name|default:"—" }}</td><td>{% if r.widget %}{{ r.widget.get_kind_display }}{% else %}{{ r.label }}{% endif %}</td><td>{{ r.media.name|default:"" }}</td><td>{% if r.interrupt %}<span class="chip">interrupt</span>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="7" class="muted">Nothing recorded yet.</td></tr>{% endfor %}</table></div>
+{% endblock %}

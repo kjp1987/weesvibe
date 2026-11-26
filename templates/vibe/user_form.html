@@ -1,0 +1,25 @@
+{% extends "vibe/app.html" %}
+{% block title %}{% if acc %}Edit user{% else %}Add user{% endif %}{% endblock %}
+{% block heading %}{% if acc %}{{ acc.user.get_full_name|default:acc.user.username }}{% else %}Add user{% endif %}{% endblock %}
+{% block content %}
+<p class="sub">{{ org.name }}</p>
+<form method="post" class="card" style="max-width:720px">{% csrf_token %}
+  {% if form.non_field_errors %}<div class="msgs"><li class="error">{{ form.non_field_errors|join:" " }}</li></div>{% endif %}
+  <div class="row" style="align-items:flex-start">
+    <p style="flex:1">{{ form.first_name.label_tag }}<br>{{ form.first_name }}{{ form.first_name.errors }}</p>
+    <p style="flex:1">{{ form.last_name.label_tag }}<br>{{ form.last_name }}</p>
+  </div>
+  <p>{{ form.email.label_tag }}<br>{{ form.email }}{{ form.email.errors }}</p>
+  <h3>Role</h3>
+  <div class="roles">{% for r in form.role %}<label class="rolebox">{{ r.tag }} <span>{{ r.choice_label }}</span></label>{% endfor %}</div>
+  <p class="small muted">Org admins manage venues, players and users. Managers change music, adverts, screens and schedules. Staff run the day-to-day controls.</p>
+  <h3>{{ form.sites.label }}</h3>
+  <div class="sites">{% for s in form.sites %}<label class="chip" style="padding:5px 10px;margin:0 6px 6px 0;display:inline-block">{{ s.tag }} {{ s.choice_label }}</label>{% empty %}<span class="muted small">No venues yet.</span>{% endfor %}</div>
+  <p class="small muted">Only for managers and staff — admins always see every venue.</p>
+  <p>{{ form.password.label_tag }}<br>{{ form.password }}{{ form.password.errors }}<br><span class="small muted">{{ form.password.help_text }}</span></p>
+  <p><label>{{ form.active }} {{ form.active.label }}</label></p>
+  <div class="row"><button class="btn primary">Save</button> <a class="btn" href="{% url 'vibe:users' %}">Cancel</a>
+  {% if acc %}<span class="sp" style="flex:1"></span><button class="btn" name="delete" value="1" formnovalidate onclick="return confirm('Remove this user? They will no longer be able to sign in.')">Remove user</button>{% endif %}</div>
+</form>
+<style>.roles{display:flex;gap:10px;flex-wrap:wrap}.rolebox{border:1px solid var(--line);border-radius:10px;padding:10px 14px;cursor:pointer}.rolebox:has(input:checked){border-color:var(--brand);background:rgba(124,92,255,.07)}</style>
+{% endblock %}

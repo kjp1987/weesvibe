@@ -1,0 +1,3 @@
+{% if t.kind == "musicbingo" %}<div class="tkg mus">{% for row in t.grid %}{% for c in row %}<div class="c">{{ c.title|truncatechars:30 }}<span>{{ c.artist|truncatechars:24 }}</span></div>{% endfor %}{% endfor %}</div>
+{% elif t.kind == "bingo75" %}<div class="tkg b75"><div class="h">B</div><div class="h">I</div><div class="h">N</div><div class="h">G</div><div class="h">O</div>{% for row in t.grid %}{% for c in row %}<div class="c">{% if c.n == 0 %}★{% else %}{{ c.n }}{% endif %}</div>{% endfor %}{% endfor %}</div>
+{% else %}<div class="tkg b90">{% for row in t.grid %}{% for c in row %}<div class="c{% if not c %} blank{% endif %}">{% if c %}{{ c.n }}{% endif %}</div>{% endfor %}{% endfor %}</div>{% endif %}

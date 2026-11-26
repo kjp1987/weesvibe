@@ -1,0 +1,48 @@
+{% extends "vibe/app.html" %}{% block title %}Player setup · WEESvibe{% endblock %}{% block content %}
+<h1>WEESvibe Player</h1>
+<p class="sub">The box at each venue: a Raspberry Pi 5 that plays the music to the amplifier, shows the screen layouts on the TV, and keeps going on its own if the internet drops.</p>
+
+
+<div class="card"><h2>Standard build (recommended) · about £220 inc VAT</h2>
+<table>
+  <tr><th>Part</th><th>Why</th><th>Price</th></tr>
+  <tr><td><a href="https://thepihut.com/products/raspberry-pi-5" target="_blank" rel="noopener">Raspberry Pi 5 — 4GB</a></td><td>Music + 1080p screens with headroom for years of 24/7 running</td><td>£105.60</td></tr>
+  <tr><td><a href="https://thepihut.com/products/iqaudio-dac-pro" target="_blank" rel="noopener">Raspberry Pi DAC Pro</a></td><td>Clean line-level RCA out to the amplifier (the Pi 5 has no audio jack)</td><td>£24.00</td></tr>
+  <tr><td><a href="https://thepihut.com/products/kksb-case-for-raspberry-pi-5-and-raspberry-pi-dac-and-dac-pro-sound-cards" target="_blank" rel="noopener">KKSB aluminium case (Pi 5 + DAC Pro)</a></td><td>Metal, fits the cooler, wall/DIN mountable</td><td>£20.00</td></tr>
+  <tr><td><a href="https://thepihut.com/products/active-cooler-for-raspberry-pi-5" target="_blank" rel="noopener">Active Cooler</a></td><td>Keeps it cool in a hot back office / rack</td><td>£4.80</td></tr>
+  <tr><td><a href="https://thepihut.com/products/raspberry-pi-27w-usb-c-power-supply" target="_blank" rel="noopener">Official 27W USB-C PSU (UK)</a></td><td>Stable power — cheap supplies cause random crashes</td><td>£11.50</td></tr>
+  <tr><td><a href="https://thepihut.com/products/noobs-preinstalled-sd-card" target="_blank" rel="noopener">Official A2 microSD 128GB</a></td><td>OS + offline music cache (~2,500 songs)</td><td>£43.90</td></tr>
+  <tr><td><a href="https://thepihut.com/products/rtc-battery-for-raspberry-pi-5" target="_blank" rel="noopener">RTC battery</a></td><td>Keeps the clock right so schedules work after a power cut with no internet</td><td>£4.80</td></tr>
+  <tr><td><a href="https://thepihut.com/products/micro-hdmi-to-standard-hdmi-a-cable" target="_blank" rel="noopener">Micro-HDMI to HDMI, 2m</a></td><td>To the venue TV (screens)</td><td>£5.80</td></tr>
+</table>
+<p class="small muted">Prices from The Pi Hut, 25 Nov 2026 — check at checkout.</p>
+<h3>Upgrade: balanced XLR (pro amps / long cable runs) · about £278</h3>
+<p>Swap the DAC Pro + KKSB case for a <a href="https://thepihut.com/products/hifiberry-dac2-pro-xlr" target="_blank" rel="noopener">HiFiBerry DAC2 Pro XLR</a> (£71.90) in the <a href="https://thepihut.com/products/hifiberry-steel-case-for-xlr-and-raspberry-pi-5" target="_blank" rel="noopener">HiFiBerry steel case</a> (£30.20). Install with <code>--audio=hifiberry-xlr</code>.</p>
+<h3>Budget · about £165</h3>
+<p>Pi 5 2GB, <a href="https://thepihut.com/products/iqaudio-dac" target="_blank" rel="noopener">Raspberry Pi DAC+</a> (£19.20), same case/cooler/PSU, 64GB card. Install with <code>--audio=dacplus</code>.</p>
+</div>
+
+<div class="card"><h2>Installing a box</h2>
+<ol>
+  <li>Flash <b>Raspberry Pi OS Lite (64-bit)</b> with Raspberry Pi Imager. In its settings set a hostname (e.g. <code>vibe-kings-arms</code>), a user, Wi-Fi if needed, and turn on SSH.</li>
+  <li>Fit the DAC HAT, cooler and case; connect Ethernet (preferred), the amplifier (RCA/XLR) and the TV (HDMI 0, nearest the power socket).</li>
+  <li>In WSS, open the venue → <b>Players</b> → <b>Install on a Raspberry Pi</b> and copy its one-line command.</li>
+  <li>SSH into the Pi and paste the command. It installs the player, sets up the sound card and starts playing within a couple of minutes. It reboots once if the sound card needed enabling.</li>
+  <li>The player appears <b>online</b> on the venue page. Set a schedule and volume — changes reach the box within a minute.</li>
+</ol>
+<p class="small muted">Audio options for the installer: <code>--audio=dacpro</code> (default), <code>dacplus</code>, <code>hifiberry-xlr</code>, <code>hifiberry-dacplus</code>, <code>usb</code>, <code>hdmi</code>. Example: <code>curl -fsSL "…install.sh?token=…" | sudo bash -s -- --audio=hifiberry-xlr</code></p>
+</div>
+
+<div class="card"><h2>How it behaves</h2>
+<ul>
+  <li><b>Offline-first:</b> every track, message and slide in the venue's schedule is cached on the box. If the internet drops, it carries on playing the schedule.</li>
+  <li><b>Clean only</b> venues never get explicit versions.</li>
+  <li><b>Messages</b> play after every N songs, inside their days/times/dates.</li>
+  <li><b>Screens</b> run in a kiosk browser on HDMI: the block's layout (or campaign rotation), interrupts on their timer, and instant takeovers. Everything is cached, so screens keep running offline (live streams and web pages excepted).</li>
+  <li><b>Live streams:</b> a schedule block can play a radio stream instead of its playlist — the playlist takes over if the stream drops. Video streams (HLS, MP4, RTSP cameras) play in a screen zone.</li>
+  <li><b>Watch live / Listen in</b> from the venue page: screenshots every 3 s, and the box's real audio output streamed to WSS while you listen.</li>
+  <li><b>Proof of play:</b> every widget shown on every screen is logged (and exportable as CSV).</li>
+  <li>Check-in every 15 s: now playing, volume, temperature, cache, errors. Remote commands (skip, volume, override, play message, reboot) arrive on the next check-in.</li>
+  <li>Music licensing: the venue still needs its own <b>PPL PRS TheMusicLicence</b> to play music in public.</li>
+</ul></div>
+{% endblock %}

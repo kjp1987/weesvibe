@@ -1,0 +1,29 @@
+{% extends "vibe/app.html" %}{% block title %}{{ pl.name }} · WEESvibe{% endblock %}{% block content %}
+<div class="row" style="justify-content:space-between"><div><h1>{{ pl.name }}</h1><p class="sub">{{ items|length }} tracks · about {{ hours }} hours{% if pl.shuffle %} · shuffled{% endif %} · {% if pl.group %}{{ pl.group.name }}{% else %}WEES curated{% endif %}</p></div>
+<div class="row">{% if can_edit %}<a class="btn" href="{% url 'vibe:playlist_rebuild' pl.pk %}">Rebuild</a>
+<form method="post" action="{% url 'vibe:playlist_delete' pl.pk %}" onsubmit="return confirm('Delete this playlist?')">{% csrf_token %}<button class="btn">Delete</button></form>{% endif %}
+<a class="btn" href="{% url 'vibe:playlists' %}">All playlists</a></div></div>
+{% if pl.source_kind %}<div class="card"><h2>{% if pl.source_kind == "spotify" %}🟢 Spotify{% elif pl.source_kind == "deezer" %}🟣 Deezer{% elif pl.source_kind == "m3u" %}📄 M3U{% else %}📋 Imported list{% endif %}</h2>
+  <p class="small">{% if pl.source_url %}<a href="{{ pl.source_url }}" target="_blank" rel="noopener">{{ pl.source_url|truncatechars:70 }}</a> · {% endif %}
+  {{ items|length }} of {{ pl.source_total }} songs found in the WEES library{% if pl.last_synced %} · synced {{ pl.last_synced|timesince }} ago{% endif %}
+  {% if pl.source_url and pl.source_sync %} · <b>re-syncs every morning</b>{% endif %}</p>
+  {% if can_edit and pl.source_url %}<form method="post" action="{% url 'vibe:playlist_resync' pl.pk %}" class="row">{% csrf_token %}<button class="btn small">⟳ Sync now</button>{% if pl.source_sync %}<button class="btn small" name="action" value="unlink">Stop syncing</button>{% endif %}</form>{% endif %}
+  {% if pl.source_missing %}<details style="margin-top:10px"><summary class="small"><b>{{ pl.source_missing|length }} not in the library</b> — WEES can add these to the NAS</summary>
+  <ul class="small muted" style="columns:2">{% for m in pl.source_missing %}<li>{{ m }}</li>{% endfor %}</ul></details>{% endif %}
+</div>{% endif %}
+{% if hours < 50 %}<div class="card" style="border-color:#fcd34d;background:#fffbeb"><b>Only {{ hours }} hours of music.</b> Songs will start repeating within a day or two — aim for 50 hours or more (about 750 songs), or turn on auto-refresh below.</div>{% endif %}
+{% if can_edit %}<div class="card"><h2>Keep it fresh</h2>
+  <form method="post" class="row" style="gap:12px">{% csrf_token %}<input type="hidden" name="action" value="refresh_settings">
+    <label>Auto-refresh <select name="refresh">{% for k, v in refresh_choices %}<option value="{{ k }}"{% if pl.refresh == k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+    <label>Swap <input type="number" name="refresh_pct" value="{{ pl.refresh_pct }}" min="5" max="100" style="width:70px">% of the songs each time</label>
+    <button class="btn">Save</button></form>
+  <p class="small muted" style="margin:10px 0 0">New songs come from the WEES library using this playlist's filters{% if pl.criteria.genres %} ({{ pl.criteria.genres|join:", " }}){% endif %}. 📌 Pinned songs (ones you added by hand) are never swapped out; blocked songs never come in.
+    {% if pl.last_refreshed %}Last refreshed {{ pl.last_refreshed|date:"D j M H:i" }}.{% endif %}</p>
+  <form method="post" style="margin-top:10px">{% csrf_token %}<input type="hidden" name="action" value="refresh_now"><button class="btn small">🔄 Refresh now</button> <span class="small muted">{{ pinned }} pinned</span></form>
+</div>{% endif %}
+<div class="card"><table>
+  <tr><th>#</th><th></th><th>Artist</th><th>Title</th><th>Genre</th><th>Year</th><th>BPM</th><th>Length</th><th></th></tr>
+  {% for it in items %}<tr><td class="small muted">{{ forloop.counter }}</td><td>{% if can_edit %}<form method="post" style="display:inline">{% csrf_token %}<input type="hidden" name="action" value="pin"><button class="btn small" name="item" value="{{ it.pk }}" title="{% if it.pinned %}Pinned — never swapped out. Click to unpin.{% else %}Pin so refreshes keep it{% endif %}" style="padding:2px 7px;{% if not it.pinned %}opacity:.35{% endif %}">📌</button></form>{% endif %}</td><td>{{ it.track.artist }}</td><td>{{ it.track.title }}</td><td class="small">{{ it.track.genre }}</td><td class="small">{{ it.track.year|default:"" }}</td><td class="small">{{ it.track.bpm|floatformat:0 }}</td><td class="small mono">{% widthratio it.track.duration 60 1 %}m</td>
+    <td>{% if can_edit %}<form method="post" action="{% url 'vibe:playlist_remove_track' pl.pk it.pk %}">{% csrf_token %}<button class="btn small" title="Remove">✕</button></form>{% endif %}</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

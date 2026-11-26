@@ -1,0 +1,214 @@
+{% extends "vibe/app.html" %}
+{% block title %}{{ game.name }} · live{% endblock %}
+{% block heading %}{{ game.name }}{% endblock %}
+{% block actions %}
+<form method="post" class="row" style="gap:6px">{% csrf_token %}
+  <button class="btn small" name="action" value="screen">{% if run.on_screen %}📺 On screens — take off{% else %}📺 Put on screens{% endif %}</button>
+  <a class="btn small" href="{{ screen_url }}" target="_blank">Open TV view</a>
+  {% if run.active %}<button class="btn small" name="action" value="end" onclick="return confirm('End the game?')" style="color:#b42318">■ End game</button>{% endif %}
+</form>
+{% endblock %}
+{% block head %}<style>
+.gr{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:1000px){.gr{grid-template-columns:1fr}}
+.big{font-size:84px;font-weight:900;line-height:1;letter-spacing:-.03em;background:linear-gradient(135deg,var(--brand),var(--brand2));-webkit-background-clip:text;color:transparent}
+.callname{font-size:18px;color:var(--mute);font-weight:600;min-height:24px}
+.go{font-size:22px;padding:18px 26px;border-radius:16px;width:100%;justify-content:center}
+.board{display:grid;gap:4px;margin-top:12px}
+.board button{border:1px solid var(--line);background:#fff;border-radius:7px;padding:6px 0;font:inherit;font-weight:700;font-size:13px;cursor:pointer;color:#475467}
+.board button.on{background:var(--brand2);border-color:var(--brand2);color:#fff}
+.board button.last{outline:3px solid var(--brand);outline-offset:1px}
+.res{border-radius:12px;padding:12px 14px;margin-top:10px;font-weight:600}
+.res.win{background:#ecfdf3;border:1px solid #86efac;color:#14532d}
+.res.no{background:#fff7ed;border:1px solid #fed7aa;color:#7c2d12}
+.res.out{background:#fdecec;border:1px solid #fca5a5;color:#7f1d1d}
+.log{display:flex;flex-wrap:wrap;gap:6px}
+.qopt{padding:8px 12px;border:1px solid var(--line);border-radius:10px;margin:4px 0}
+.qopt.ans{background:#ecfdf3;border-color:#86efac;font-weight:700}
+.card .bigcard{font-size:64px;font-weight:900;border:2px solid #111;border-radius:14px;width:120px;height:170px;display:grid;place-items:center;background:#fff}
+.red{color:#dc2626}
+.dsp{border:2px solid var(--brand);border-radius:12px;padding:10px;margin-top:10px}
+.rangebar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+</style>{% endblock %}
+{% block content %}
+<p class="sub">{{ run.site.name }} · {{ game.get_kind_display }}{% if game.config.prize %} · 🏆 {{ game.config.prize }}{% endif %}{% if not run.active %} · <b>ended</b>{% endif %}</p>
+<div class="gr">
+  <div id="main"></div>
+  <div id="gside"></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function(){
+  var S = {{ state_json|safe }}, CSRF = "{{ csrf_token }}", KIND = S.kind, auto = null;
+  var PAT = {% if patterns %}[{% for k, v in patterns %}["{{ k }}", "{{ v|escapejs }}"]{% if not forloop.last %},{% endif %}{% endfor %}]{% else %}[]{% endif %};
+  var $ = function(id){ return document.getElementById(id); };
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
+  function act(data){
+    var f = new FormData(); f.append("csrfmiddlewaretoken", CSRF);
+    for (var k in data) f.append(k, data[k]);
+    return fetch("", {method: "POST", body: f, headers: {"x-requested-with": "fetch"}}).then(function(r){ return r.json(); })
+      .then(function(d){ S = d.state; render(); if (d.msg) alert(d.msg); });
+  }
+  window._act = act;
+  function card(c){ var red = /[♥♦]/.test(c); return '<div class="bigcard'+(red?' red':'')+'">'+esc(c)+'</div>'; }
+  function ticketHtml(t){
+    if (!t) return "";
+    var h = '<div class="small"><b class="mono">'+esc(t.serial)+'</b></div><div style="display:grid;gap:3px;grid-template-columns:repeat('+(t.kind==="bingo90"?9:5)+',1fr);max-width:440px;margin-top:6px">';
+    t.grid.forEach(function(row){ row.forEach(function(c){
+      if (!c) { h += '<div style="background:#eef0f6;border-radius:5px;aspect-ratio:1"></div>'; return; }
+      var lab = t.kind === "musicbingo" ? '<span style="font-size:10px;line-height:1.1">'+esc(c.title)+'</span>' : (c.n === 0 ? "★" : c.n);
+      h += '<div style="border:1.5px solid '+(c.hit?'#ff4f9a':'#1f2937')+';background:'+(c.hit?'#ff4f9a':'#fff')+';color:'+(c.hit?'#fff':'#111')+';border-radius:5px;display:grid;place-items:center;font-weight:800;'+(t.kind==="musicbingo"?'min-height:54px;padding:3px;text-align:center':'aspect-ratio:1')+'">'+lab+'</div>';
+    }); });
+    return h + '</div>';
+  }
+  function checker(){
+    if (["bingo90","bingo75","musicbingo"].indexOf(KIND) < 0) return "";
+    var c = S.check, h = '<div class="card"><h2>🎫 Check a ticket</h2>';
+    h += '<div class="row"><input id="ser" placeholder="Serial, e.g. 123 or KA-000123" style="flex:1" inputmode="text"><button class="btn" id="chk">Check</button><button class="btn primary" id="chkshow">Check &amp; show on screen</button></div>';
+    if (c) {
+      var cls = !c.in_play ? "out" : (c.win ? "win" : "no");
+      var txt = !c.in_play ? (c.serial + " is NOT in tonight's range") :
+        (c.win ? ("✅ " + c.serial + " — WINNER (" + (S.pattern_label||S.pattern) + ")") :
+         ("✗ " + c.serial + " — not yet: " + (c.house ? "full house" : c.rows_done + " line(s)") + ", " + c.to_go + " to go"));
+      h += '<div class="res '+cls+'">'+esc(txt)+'</div><div class="row" style="margin-top:8px">'+
+        '<button class="btn small" onclick="_act({action:\'show_ticket\',n:'+c.n+'})">📺 Show ticket on screen</button>'+
+        (c.win ? '<button class="btn small primary" onclick="_act({action:\'show_ticket\',n:'+c.n+',confirm:1})">🏆 Confirm winner &amp; celebrate</button>' : '')+'</div>';
+    }
+    if (S.display && S.display.ticket) h += '<div class="dsp"><div class="row" style="justify-content:space-between"><b>On screen now</b><button class="btn small" onclick="_act({action:\'hide\'})">Hide</button></div>'+ticketHtml(S.display.ticket)+'</div>';
+    h += '<div style="margin-top:10px"><button class="btn small" id="whoWins">Who has it right now?</button> <span id="wlist" class="small"></span></div>';
+    if (S.winners && S.winners.length) h += '<div style="margin-top:10px"><b>Winners</b><div class="log">'+S.winners.map(function(w){ return '<span class="pill ok">'+esc(w.serial)+' · '+esc(w.pattern)+'</span>'; }).join("")+'</div></div>';
+    return h + '</div>';
+  }
+  function patternCard(){
+    if (!PAT.length) return "";
+    var h = '<div class="card"><h2>Playing for</h2><div class="row">';
+    PAT.forEach(function(p){ h += '<button class="btn small'+(S.pattern===p[0]?' primary':'')+'" onclick="_act({action:\'pattern\',pattern:\''+p[0]+'\'})">'+esc(p[1])+'</button>'; });
+    h += '</div>';
+    if (S.range) h += '<form class="rangebar" style="margin-top:10px" onsubmit="event.preventDefault();_act({action:\'range\',serial_from:this.a.value,serial_to:this.b.value})"><span class="small">Tickets in play</span><input name="a" value="'+esc(S.range[0])+'" style="width:130px"> to <input name="b" value="'+esc(S.range[1])+'" style="width:130px"><button class="btn small">Set range</button></form>';
+    return h + '</div>';
+  }
+  function render(){
+    var m = "", s = "";
+    if (!S.active) { $("main").innerHTML = '<div class="card empty"><div class="big">🏁</div>This game has ended.</div>'; $("gside").innerHTML = checker(); bind(); return; }
+    if (KIND === "bingo90" || KIND === "bingo75") {
+      m += '<div class="card" style="text-align:center"><div class="small muted">'+S.called.length+' of '+S.top+' called</div><div class="big" id="last">'+(S.last||"–")+'</div><div class="callname">'+esc(S.call||"")+'</div>'+
+        '<button class="btn primary go" id="call" style="margin-top:12px">🎱 Call next number</button>'+
+        '<div class="row" style="margin-top:10px;justify-content:center"><button class="btn small" onclick="_act({action:\'undo\'})">↶ Undo last</button>'+
+        '<label class="small"><input type="checkbox" id="auto"'+(auto?' checked':'')+'> Auto-call every <input id="autos" type="number" value="'+(window._autos||12)+'" style="width:56px"> s</label></div>'+
+        '<div class="board" style="grid-template-columns:repeat('+(S.top===75?15:10)+',1fr)">';
+      for (var i = 1; i <= S.top; i++) m += '<button data-n="'+i+'" class="'+(S.called.indexOf(i)>=0?'on':'')+(S.last===i?' last':'')+'">'+i+'</button>';
+      m += '</div><p class="small muted" style="margin-top:8px">Using a real ball machine? Tap each number as it comes out.</p></div>';
+      s = patternCard() + checker();
+    } else if (KIND === "musicbingo") {
+      m += '<div class="card"><h2>🎶 Now playing</h2>'+(S.now ? '<div style="font-size:22px;font-weight:800">'+esc(S.now.title)+'</div><div class="muted">'+esc(S.now.artist)+'</div>' : '<span class="muted">Waiting for the first song…</span>')+
+        '<p class="small muted">Songs tick off automatically as they play at '+esc(S.venue)+'. Skip a song from Now playing if needed.</p></div>'+
+        '<div class="card"><h2>Played so far ('+(S.songs||[]).length+')</h2><ol class="small">'+(S.songs||[]).slice().reverse().map(function(x){ return '<li><b>'+esc(x.title)+'</b> — '+esc(x.artist)+'</li>'; }).join("")+'</ol></div>';
+      s = patternCard() + checker();
+    } else if (KIND === "wheel") {
+      m += '<div class="card" style="text-align:center"><button class="btn primary go" onclick="_act({action:\'spin\'})">🎡 SPIN THE WHEEL</button>'+
+        (S.spin ? '<p style="font-size:22px;font-weight:800;margin-top:14px">Landing on: '+esc(S.segments[S.spin.i].label)+'</p><p class="small muted">The screen shows it after the spin (about 7 seconds).</p>' : '')+'</div>';
+      s = '<div class="card"><h2>Segments</h2><div class="log">'+S.segments.map(function(x){ return '<span class="chip" style="border-left:6px solid '+esc(x.colour||"#7c5cff")+'">'+esc(x.label)+' ×'+x.weight+'</span>'; }).join("")+'</div>'+
+        '<h3>History</h3><div class="log">'+(S.log||[]).slice().reverse().map(function(x){ return '<span class="pill">'+esc(x)+'</span>'; }).join("")+'</div></div>';
+    } else if (KIND === "raffle") {
+      m += '<div class="card" style="text-align:center"><button class="btn primary go" onclick="_act({action:\'draw\'})">🎟 DRAW A TICKET</button>'+
+        (S.last_draw ? '<div class="big" style="font-size:54px;margin-top:14px">'+esc(S.last_draw.label)+'</div>' : '')+'</div>';
+      s = patternCard() + '<div class="card"><h2>Drawn</h2><ol>'+(S.log||[]).map(function(x){ return '<li class="mono">'+esc(x)+'</li>'; }).join("")+'</ol></div>';
+    } else if (KIND === "quiz") {
+      var q = S.question, ph = S.phase;
+      m += '<div class="card"><div class="row" style="justify-content:space-between"><div><span class="pill">'+esc(ph)+'</span> <b>Round '+S.round+' of '+S.rounds+': '+esc(S.round_name)+'</b>'+(S.qn>0?' · Q'+S.qn+' of '+S.qcount:'')+'</div><div class="small muted">'+S.teams+' teams'+(q?' · '+(S.answered||0)+' answered':'')+'</div></div>'+
+        '<div class="row" style="margin-top:12px;gap:6px">'+
+        '<button class="btn small" onclick="_act({action:\'q_intro\'})">📱 Join screen</button>'+
+        '<button class="btn small" onclick="_act({action:\'q_round\'})">🏷 Round title</button>'+
+        '<button class="btn primary" onclick="_act({action:\'q_open\'})">▶ Next question</button>'+
+        '<button class="btn" onclick="_act({action:\'q_close\'})">⏹ Close answers</button>'+
+        '<button class="btn" onclick="_act({action:\'q_reveal\'})">👁 Reveal</button>'+
+        (q && q.clues ? '<button class="btn" onclick="_act({action:\'q_clue\'})">➕ Next clue ('+q.clues.length+'/'+q.clue_total+')</button>' : '')+
+        (q && q.has_clip ? '<button class="btn" onclick="_act({action:\'clip\'})">🎵 Play clip</button><button class="btn small" onclick="_act({action:\'clip\',secs:15})">▶ 15s</button><button class="btn small" onclick="_act({action:\'clip\',secs:30})">▶ 30s</button>' : '')+
+        '<button class="btn" onclick="_act({action:\'q_board\'})">🏆 Leaderboard</button>'+
+        '<button class="btn small" onclick="if(confirm(\'Finish the quiz and show the final scores?\'))_act({action:\'q_end\'})">🏁 Final scores</button></div></div>';
+      if (q) {
+        var hq = S.host_q || {}, ans = S.host_answer;
+        var right = Array.isArray(ans) ? ans.join(" → ") : (q.options && ans != null ? "ABCDEF"[ans] + ". " + q.options[ans] : ans);
+        m += '<div class="card"><div class="small muted">'+esc(q.label)+' · '+q.points+' pt · '+q.seconds+'s</div><h2 style="font-size:19px;margin-top:4px">'+esc(q.q)+'</h2>'+
+          (q.options ? q.options.map(function(o,i){ return '<div class="qopt'+(ans===i?' ans':'')+'">'+"ABCDEF"[i]+'. '+esc(o)+(S.counts?' <b style="float:right">'+S.counts[i]+'</b>':'')+'</div>'; }).join("") : '')+
+          (q.clues ? '<ol class="small">'+q.clues.map(function(c){ return '<li>'+esc(c)+'</li>'; }).join("")+'</ol>' : '')+
+          '<p class="small"><b>Answer:</b> '+esc(right)+(hq.accept && hq.accept.length ? ' <span class="muted">(also: '+esc(hq.accept.join(", "))+')</span>' : '')+(hq.reveal_extra?' · <span class="muted">'+esc(hq.reveal_extra)+'</span>':'')+'</p>'+
+          (S.buzz && S.buzz.length ? '<div class="res win">🔔 Buzzed: '+S.buzz.map(esc).join(" → ")+'</div>' : '')+
+          '<table style="margin-top:8px"><tr><th>Team</th><th>Answer</th><th>Time</th><th>Mark</th><th>Pts</th></tr>'+
+          (S.answers||[]).map(function(a){
+            var v = Array.isArray(a.value) ? a.value.join(", ") : (q.options && a.value !== null && a.value !== "" ? "ABCDEF"[+a.value] + ". " + (q.options[+a.value]||"") : a.value);
+            var mk = a.correct === true ? '<span class="pill ok">✔</span>' : (a.correct === false ? '<span class="pill bad">✘</span>' : '<span class="pill warn">?</span>');
+            return '<tr><td>'+esc(a.team)+'</td><td>'+esc(v)+'</td><td class="small">'+a.secs+'s</td><td>'+mk+' <button class="btn small" onclick="_act({action:\'mark\',answer:'+a.id+',ok:1})">✔</button> <button class="btn small" onclick="_act({action:\'mark\',answer:'+a.id+',ok:0})">✘</button></td><td>'+a.points+'</td></tr>';
+          }).join("")+'</table>'+((S.answers||[]).length ? '' : '<p class="small muted">No answers yet.</p>')+'</div>';
+      }
+      s = '<div class="card"><h2>📱 How teams join</h2><div class="row" style="align-items:center"><div style="width:110px">'+(S.join_qr||"")+'</div><div class="small">Scan the QR on the TV, or open<br><a href="'+esc(S.join)+'" target="_blank">'+esc(S.join)+'</a><br>No app, no sign-up — just a team name.</div></div></div>'+
+        '<div class="card"><h2>🏆 Teams ('+(S.board||[]).length+')</h2><table>'+(S.board||[]).map(function(t,i){
+          return '<tr><td>'+(i+1)+'. <b>'+esc(t.name)+'</b>'+(t.joker!=null?' <span class="pill">🃏 R'+(t.joker+1)+'</span>':'')+'</td><td><b>'+t.score+'</b></td><td style="white-space:nowrap"><button class="btn small" onclick="_act({action:\'award\',team:'+t.id+',points:1})">+1</button> <button class="btn small" onclick="_act({action:\'award\',team:'+t.id+',points:-1})">−1</button> <button class="btn small" title="Remove team" onclick="if(confirm(\'Remove '+esc(t.name).replace(/\'/g,"")+'?\'))_act({action:\'kick\',team:'+t.id+'})">✕</button></td></tr>'; }).join("")+'</table></div>'+
+        '<div class="card"><h2>Running order</h2>'+(S.plan||[]).map(function(r,ri){
+          return '<div style="margin-bottom:8px"><b>'+(ri+1)+'. '+esc(r.name)+'</b> <button class="btn small" onclick="_act({action:\'q_round\',r:'+ri+'})">title</button><div class="log" style="margin-top:4px">'+r.questions.map(function(x,qi){
+            var cur = (ri+1)===S.round && (qi+1)===S.qn; return '<button class="btn small'+(cur?' primary':'')+'" title="'+esc(x.label+': '+x.q)+'" onclick="_act({action:\'q_open\',r:'+ri+',q:'+qi+'})">'+(qi+1)+(x.clip?'🎵':'')+'</button>'; }).join("")+'</div></div>'; }).join("")+
+        (S.credit ? '<p class="small muted">'+esc(S.credit)+'</p>' : '')+'</div>';
+    } else if (KIND === "cardsright") {
+      var P = S.pycr || {};
+      function crow(row, n, frozen){ var h = '<div class="row" style="gap:6px">'; for (var i = 0; i < n; i++) { var c = row[i];
+        h += c ? '<div class="bigcard'+(/[♥♦]/.test(c)?' red':'')+'" style="width:58px;height:82px;font-size:24px;'+(i===frozen&&i>0?'outline:3px solid #0ea5e9':'')+'">'+esc(c)+'</div>' : '<div class="bigcard" style="width:58px;height:82px;font-size:20px;background:repeating-linear-gradient(45deg,#7c5cff,#7c5cff 6px,#6246ea 6px,#6246ea 12px)"></div>'; }
+        return h + '</div>'; }
+      m += '<div class="card"><div class="row"><b>Mode:</b> <button class="btn small'+(P.mode==="show"?' primary':'')+'" onclick="if(confirm(\'Start a new TV show game?\'))_act({action:\'c_mode\',mode:\'show\'})">TV show</button><button class="btn small'+(P.mode==="gamble"?' primary':'')+'" onclick="if(confirm(\'Start the Gamble?\'))_act({action:\'c_mode\',mode:\'gamble\'})">The Gamble</button><button class="btn small'+(P.mode==="knockout"?' primary':'')+'" onclick="if(confirm(\'Start a pub knockout?\'))_act({action:\'c_mode\',mode:\'knockout\'})">Pub knockout</button></div>'+(P.banner?'<div class="res win">'+esc(P.banner)+'</div>':'')+'</div>';
+      if (P.mode === "show") {
+        P.teams.forEach(function(t, i){
+          var ctl = P.control === i;
+          m += '<div class="card" style="'+(ctl?'border:2px solid var(--brand)':'')+'"><div class="row" style="justify-content:space-between"><h2>'+esc(t.name)+' '+(ctl?'<span class="pill ok">'+(P.free_go?'free go':'in control')+'</span>':'')+'</h2><span class="pill">games won: '+t.wins+'</span></div>'+crow(t.row, P.cards, t.frozen)+
+            (ctl ? '<div class="row" style="margin-top:10px"><button class="btn primary go" style="width:auto" onclick="_act({action:\'c_call\',call:\'higher\'})">⬆ HIGHER</button><button class="btn primary go" style="width:auto" onclick="_act({action:\'c_call\',call:\'lower\'})">⬇ LOWER</button><button class="btn" onclick="_act({action:\'c_freeze\'})">❄ Freeze</button>'+(P.free_go?'':'<button class="btn" onclick="_act({action:\'c_change\'})">🔄 Change card</button>')+'</div>'
+                 : '<button class="btn small" style="margin-top:8px" onclick="_act({action:\'c_control\',team:'+i+'})">Give '+esc(t.name)+' control</button>')+'</div>';
+        });
+        s = '<div class="card"><h2>📋 Survey question</h2><form onsubmit="event.preventDefault();_act({action:\'c_survey\',q:this.q.value,answer:this.a.value,guess:this.g.value,guesser:this.w.value,call:this.c.value})">'+
+          '<input name="q" placeholder="We asked 100 people…" style="width:100%"><div class="row" style="margin-top:6px"><label class="small">Real answer <input name="a" type="number" min="0" max="100" style="width:70px"></label>'+
+          '<label class="small">Guess by <select name="w"><option value="0">'+esc(P.teams[0].name)+'</option><option value="1">'+esc(P.teams[1].name)+'</option></select></label><input name="g" type="number" placeholder="guess" style="width:70px">'+
+          '<label class="small">other team says <select name="c"><option value="higher">Higher</option><option value="lower">Lower</option></select></label></div><button class="btn primary small" style="margin-top:8px">Reveal &amp; give control</button></form>'+
+          (P.survey ? '<p class="small">Last: “'+esc(P.survey.q)+'” — answer <b>'+P.survey.answer+'</b>, guess '+P.survey.guess+'</p>' : '')+'</div>'+
+          '<div class="card"><h2>Game '+P.game_no+'</h2><p class="small muted">Rows of '+P.cards+'. Ace high. A pair loses.</p>'+(P.winner!=null?'<button class="btn primary" onclick="_act({action:\'c_next_game\'})">Next game →</button>':'')+'</div>';
+      } else if (P.mode === "gamble") {
+        var row = P.row || [], top = row.length === 7;
+        m += '<div class="card"><h2>'+esc(P.player)+' — <span style="color:var(--brand)">'+P.points+' points</span></h2>'+crow(row, 7, -1)+
+          (P.done ? '<div class="res win">'+esc(P.banner)+'</div>' :
+          '<form class="row" style="margin-top:12px" onsubmit="event.preventDefault()"><label>Bet <input id="bet" type="number" step="50" min="50" value="'+(top?Math.ceil(P.points/100)*50:50)+'" style="width:100px"></label>'+
+          '<button class="btn primary" onclick="_act({action:\'g_bet\',call:\'higher\',bet:document.getElementById(\'bet\').value})">⬆ HIGHER</button><button class="btn primary" onclick="_act({action:\'g_bet\',call:\'lower\',bet:document.getElementById(\'bet\').value})">⬇ LOWER</button>'+
+          '<button class="btn" onclick="_act({action:\'g_change\'})">🔄 Change card</button></form><p class="small muted">Min 50, in 50s. '+(top?'<b>Top card: bet at least half.</b>':'+200 at the start of row 2.')+'</p>')+
+          '<div class="row"><button class="btn small" onclick="_act({action:\'g_question\',right:1})">Question right +50</button><button class="btn small" onclick="_act({action:\'g_question\',right:0})">Question wrong −50</button></div></div>';
+      } else if (P.mode === "knockout") {
+        m += '<div class="card"><h2>Pub knockout</h2>'+crow(P.row||[], Math.max((P.row||[]).length + (P.pending?1:0), 1), -1)+
+          (P.pending ? '<div class="res no">Flipping in '+P.pending["in"]+'s… (hands on heads = higher, bums = lower)</div>' : '')+
+          '<div class="row" style="margin-top:10px"><button class="btn primary go" style="width:auto" onclick="_act({action:\'k_deal\'})">🃏 Next card (countdown)</button><button class="btn" onclick="_act({action:\'k_reveal\'})">Flip now</button><button class="btn small" onclick="_act({action:\'k_reset\'})">New game</button></div>'+
+          '<form class="row" style="margin-top:10px" onsubmit="event.preventDefault();_act({action:\'k_standing\',n:this.n.value})"><label>Still standing <input name="n" type="number" min="0" style="width:80px"></label><button class="btn small">Update</button></form>'+
+          (P.history && P.history.length ? '<p class="small">Survivors: '+P.history.join(" → ")+'</p>' : '')+'</div>';
+      }
+    } else if (KIND === "higherlower") {
+      var cs = S.cards || [];
+      m += '<div class="card" style="text-align:center"><div class="row" style="justify-content:center">'+(cs.length ? card(cs[cs.length-1]) : "")+'</div>'+
+        '<div class="row" style="justify-content:center;margin-top:14px"><button class="btn primary go" style="width:auto" onclick="_act({action:\'card\',guess:\'higher\'})">⬆ Higher</button><button class="btn primary go" style="width:auto" onclick="_act({action:\'card\',guess:\'lower\'})">⬇ Lower</button></div>'+
+        '<p class="small muted">'+S.left+' cards left · <a href="#" onclick="_act({action:\'reshuffle\'});return false">reshuffle</a></p></div>';
+      s = '<div class="card"><h2>Cards so far</h2><div class="log">'+cs.map(function(c){ return '<span class="pill'+(/[♥♦]/.test(c)?' bad':'')+'">'+esc(c)+'</span>'; }).join("")+'</div></div>';
+    }
+    $("main").innerHTML = m; $("gside").innerHTML = s; bind();
+  }
+  function bind(){
+    var c = $("call"); if (c) c.onclick = function(){ c.disabled = true; act({action: "call"}).finally(function(){ c.disabled = false; }); };
+    document.querySelectorAll(".board button[data-n]").forEach(function(b){ b.onclick = function(){ if (!b.classList.contains("on")) act({action: "callnum", n: b.dataset.n}); }; });
+    var a = $("auto"); if (a) a.onchange = function(){ clearInterval(auto); auto = null; window._autos = +$("autos").value || 12;
+      if (a.checked) auto = setInterval(function(){ act({action: "call"}); }, Math.max(4, window._autos) * 1000); };
+    var k = $("chk"), ks = $("chkshow");
+    if (k) k.onclick = function(){ act({action: "check", serial: $("ser").value}); };
+    if (ks) ks.onclick = function(){ act({action: "check", serial: $("ser").value, show: 1}); };
+    if ($("ser")) $("ser").onkeydown = function(e){ if (e.key === "Enter") k.onclick(); };
+    var w = $("whoWins"); if (w) w.onclick = function(){ $("wlist").textContent = "checking…";
+      fetch("{% url 'vibe:run_winners' run.pk %}").then(function(r){ return r.json(); }).then(function(d){
+        $("wlist").textContent = d.winners.length ? d.winners.join(", ") : "nobody has it yet"; }); };
+  }
+  render();
+  // keep in step with other staff phones / auto-ticked music bingo
+  setInterval(function(){ if (document.activeElement && document.activeElement.tagName === "INPUT") return;
+    fetch("{% url 'vibe:run_state' run.pk %}").then(function(r){ return r.json(); }).then(function(d){ if (d.rev !== S.rev) { S = d; render(); } }); }, 2000);
+})();
+</script>
+{% endblock %}

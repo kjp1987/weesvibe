@@ -1,0 +1,29 @@
+{% extends "vibe/app.html" %}
+{% block title %}Licence · {{ g.name }}{% endblock %}
+{% block heading %}{{ g.name }} — WEESvibe licence{% endblock %}
+{% block content %}
+<p class="sub">Using {{ use.venues }} venue{{ use.venues|pluralize }} and {{ use.players }} player{{ use.players|pluralize }}.</p>
+<form method="post" class="card" style="max-width:760px">{% csrf_token %}
+  {{ form.non_field_errors }}
+  <p>{{ form.plan.label_tag }}<br>{{ form.plan }}</p>
+  <h3>Features</h3>
+  <div>{% for f in form.features %}<label class="chip" style="padding:6px 10px;margin:0 6px 6px 0;display:inline-block">{{ f.tag }} {{ f.choice_label }}</label>{% endfor %}</div>
+  <div class="row" style="margin-top:10px">
+    <p>{{ form.max_venues.label_tag }}<br>{{ form.max_venues }}</p>
+    <p>{{ form.max_players.label_tag }}<br>{{ form.max_players }}</p>
+    <p>{{ form.expires_at.label_tag }}<br>{{ form.expires_at }}</p>
+    <p>{{ form.status.label_tag }}<br>{{ form.status }}</p>
+  </div>
+  <p>{{ form.notes.label_tag }}<br>{{ form.notes }}</p>
+  <p class="small muted">Suspended or past the renewal date by more than 14 days: venue boxes keep playing what they already have but get no new music, adverts or schedules, and new venues/players can't be added.</p>
+  <button class="btn primary">Save &amp; send to licence server</button> <a class="btn" href="{% url 'vibe:licences' %}">Cancel</a>
+</form>
+<script>
+const PLANS = {{ plans_json|safe }}, LIMITS = {{ limits_json|safe }};
+document.querySelector('[name=plan]').addEventListener('change', e => {
+  const p = PLANS[e.target.value]; if (!p) return;
+  document.querySelectorAll('[name=features]').forEach(c => c.checked = p.features.includes(c.value));
+  const l = LIMITS[e.target.value]; if (l) { document.querySelector('[name=max_venues]').value = l[0]; document.querySelector('[name=max_players]').value = l[1]; }
+});
+</script>
+{% endblock %}

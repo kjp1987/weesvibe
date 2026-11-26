@@ -1,0 +1,39 @@
+{% extends "vibe/app.html" %}
+{% block title %}{% if game %}{{ game.name }}{% else %}New game{% endif %}{% endblock %}
+{% block heading %}{% if game %}{{ game.name }}{% else %}New game{% endif %}{% endblock %}
+{% block content %}
+<form method="post" class="card" style="max-width:760px">{% csrf_token %}
+  {{ form.non_field_errors }}
+  <div class="row"><p style="flex:1">{{ form.name.label_tag }}<br>{{ form.name }}{{ form.name.errors }}</p><p>{{ form.kind.label_tag }}<br>{{ form.kind }}</p></div>
+  <div class="row"><p style="flex:1">{{ form.prize.label_tag }}<br>{{ form.prize }}<br><span class="small muted">{{ form.prize.help_text }}</span></p><p>{{ form.theme.label_tag }}<br>{{ form.theme }}</p></div>
+  <div data-k="wheel"><h3>Wheel segments</h3>{{ form.segments }}{{ form.segments.errors }}<p class="small muted">{{ form.segments.help_text }}</p></div>
+  <div data-k="quiz"><p class="card" style="background:#f6f4ff;border-color:#d9d0ff">Save, then build rounds in the <b>quiz builder</b> — 23 round types (picture, name that intro, nearest wins, Who am I?, connections, buzzers…), the WEES starter pack, Open Trivia DB and music rounds from the library.{% if game %} <a class="btn small primary" href="{% url 'vibe:quiz_builder' game.pk %}">Open quiz builder</a>{% endif %}</p>
+  <h3>Quick questions (optional)</h3>{{ form.questions }}{{ form.questions.errors }}<p class="small muted">{{ form.questions.help_text }}</p>
+    <pre class="small muted" style="background:#f6f7fb;padding:10px;border-radius:8px">seconds: 20
+Which band sang Wonderwall?
+Blur
+*Oasis
+Pulp
+
+How many players in a football team?
+*11
+10</pre></div>
+  <div data-k="musicbingo"><h3>Songs</h3>{{ form.playlist }}{{ form.playlist.errors }}<p class="small muted">{{ form.playlist.help_text }}</p></div>
+  <div data-k="bingo90 bingo75 musicbingo"><p class="small muted">🇬🇧 Paid bingo in a pub is “exempt gaming”: no more than £5 stake per person per game, every penny of stakes goes back as prizes, 18+ only, and games can't be linked between venues. Played for free or for points, no rules apply.</p></div>
+  <div data-k="raffle"><p class="small muted">🇬🇧 Raffle tickets sold to customers are a “customer lottery”: tickets sold on the premises only, a prize of £50 or less, at most one draw every 7 days, no rollovers, and the ticket must show the organiser's name and address, the price, and that it's not transferable — fill those in on the ticket book.</p></div>
+  <div data-k="cardsright"><h3>Play Your Cards Right</h3>
+    <p>{{ form.mode.label_tag }}<br>{{ form.mode }}</p>
+    <div class="row"><p>{{ form.team_a.label_tag }}<br>{{ form.team_a }}</p><p>{{ form.team_b.label_tag }}<br>{{ form.team_b }}</p></div>
+    <div class="row"><p style="flex:1">{{ form.star_prize.label_tag }}<br>{{ form.star_prize }}</p><p><label>{{ form.pair_loses }} {{ form.pair_loses.label }}</label></p></div>
+    <p class="small muted">Ace is high. Rows of 5 (3 in a deciding game). Win control with a “We asked 100 people…” question, change your first card, call higher or lower, freeze to keep your place. A wrong call — or a pair — sends you back to your frozen card and the other team gets a free go. Played for points, never money.</p></div>
+  <div data-k="higherlower"><p class="small muted">Played for points or stand-up knockout — never for money.</p></div>
+  <div class="row" style="margin-top:12px"><button class="btn primary">Save</button> <a class="btn" href="{% url 'vibe:games' %}">Cancel</a>
+  {% if game %}<span style="flex:1"></span><button class="btn" name="delete" value="1" formnovalidate onclick="return confirm('Delete this game and its ticket books?')">Delete</button>{% endif %}</div>
+</form>
+<style>textarea{width:100%}</style>
+<script>
+const sel = document.querySelector('[name=kind]');
+function sync(){ document.querySelectorAll('[data-k]').forEach(d => d.hidden = !d.dataset.k.split(' ').includes(sel.value)); }
+sel.addEventListener('change', sync); sync();
+</script>
+{% endblock %}

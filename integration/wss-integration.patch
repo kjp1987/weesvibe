@@ -1,0 +1,162 @@
+diff --git a/accounts/middleware.py b/accounts/middleware.py
+index 542e3ba..dd6825c 100644
+--- a/accounts/middleware.py
++++ b/accounts/middleware.py
+@@ -5,6 +5,14 @@ from django.urls import reverse
+ from .modules import allowed_paths_for
+ 
+ 
++VIBE_ONLY_PATHS = ("/vibe/", "/account/", "/login", "/logout", "/static/", "/api/", "/sso")
++
++
++def _vibe_only(user):
++    """A user whose only menu is WEESvibe (made by the WEESvibe user manager)."""
++    return list(getattr(user, "menus", None) or []) == ["vibe"]
++
++
+ class OrgScopeMiddleware:
+     """A user attached to an org (a customer) may only reach their hosts, their
+     own account, and the modules their org is entitled to (its licence); anything
+@@ -17,6 +25,8 @@ class OrgScopeMiddleware:
+     def __call__(self, request):
+         user = getattr(request, "user", None)
+         if user is not None and user.is_authenticated and not user.sees_all:
++            if request.method == "GET" and _vibe_only(user) and not request.path.startswith(VIBE_ONLY_PATHS):
++                return redirect("/vibe/")          # WEESvibe-only venue users never see the WSS portal
+             if not request.path.startswith(allowed_paths_for(user)):
+                 if request.method == "GET":
+                     return redirect("portal:hosts")
+diff --git a/accounts/modules.py b/accounts/modules.py
+index fb7435e..11c9df7 100644
+--- a/accounts/modules.py
++++ b/accounts/modules.py
+@@ -28,6 +28,7 @@ MODULES = OrderedDict([
+     ("security",   ("Security",            ("/security/",))),  # posture/domains/exposure/breaches/antivirus/threats
+     ("gpo",        ("Group Policy",        ("/agents/gpo/",))),
+     ("logs",       ("Logs",                ("/logs/",))),
++    ("vibe",       ("WEESvibe",            ("/vibe/",))),
+ ])
+ 
+ MODULE_KEYS = list(MODULES)
+diff --git a/accounts/scoping.py b/accounts/scoping.py
+index c6b96ff..6c189c1 100644
+--- a/accounts/scoping.py
++++ b/accounts/scoping.py
+@@ -38,6 +38,15 @@ GROUP_PATHS = {
+     "logs.Rule": "group",
+     "inventory.ASN": "group",
+     "inventory.Site": "group",
++    "vibe.Site": "group",
++    "vibe.Player": "site__group",
++    "vibe.Schedule": "site__group",
++    "vibe.Message": "group",
++    "vibe.Blocked": "group",
++    "vibe.Interrupt": "group",
++    "vibe.Layout": "group",
++    "vibe.Campaign": "group",
++    "vibe.MediaItem": "group",
+     "inventory.Contact": "group",
+     "inventory.Cluster": "group",
+     "inventory.VRF": "group",
+diff --git a/portal/nav.py b/portal/nav.py
+index eebdb6b..5ade039 100644
+--- a/portal/nav.py
++++ b/portal/nav.py
+@@ -114,6 +114,16 @@ NAV = [
+         ("Email templates", "isp:templates", (), ("isp:templates", "isp:template_edit", "isp:messages")),
+         ("Settings", "isp:settings", (), ("isp:settings",)),
+     ], "staff"),
++    ("WEESvibe", [  # venue background music + screens (customer module "vibe")
++        ("Venues", "vibe:index", (), ("vibe:index", "vibe:site", "vibe:site_new", "vibe:site_edit")),
++        ("Playlists", "vibe:playlists", (), ("vibe:playlists", "vibe:playlist", "vibe:playlist_new", "vibe:playlist_rebuild")),
++        ("Messages & adverts", "vibe:messages", (), ("vibe:messages", "vibe:message_new", "vibe:message_edit")),
++        ("Screens", "vibe:layouts", (), ("vibe:layouts", "vibe:layout", "vibe:campaign", "vibe:campaign_new",
++                                         "vibe:interrupt_new", "vibe:interrupt_edit")),
++        ("Media", "vibe:media", (), ("vibe:media",)),
++        ("Live streams", "vibe:streams", (), ("vibe:streams",)),
++        ("Player setup", "vibe:setup", (), ("vibe:setup",)),
++    ], "customer"),
+     ("PA", [  # WEES staff only — PA / audio DSP (t.racks DSP 408 FIR speaker processors)
+         ("DSP units", "pa:index", ("pa",), ()),
+         ("Presets", "pa:presets", (), ("pa:presets", "pa:preset")),
+@@ -166,7 +176,8 @@ NAV = [
+         ("Docs", "docs:index", ("docs",), ()),
+         ("Reports", "reports:index", ("reports",), ()),
+     ]),
+-    ("WEES", [(label, f"wees:{slug}", (), ()) for slug, label, _ in WEES_PRODUCTS], "staff"),  # (WEES staff; embedded)
++    ("WEES", [("WEESvibe", "vibe:index", ("vibe",), ())]
++             + [(label, f"wees:{slug}", (), ()) for slug, label, _ in WEES_PRODUCTS], "staff"),  # (WEES staff; embedded)
+     ("Settings", [
+         ("Downloads", "portal:downloads", (), ("portal:downloads",)),
+         ("General", "portal:settings", (), ("settings",)),
+@@ -219,6 +230,8 @@ def nav(request):
+                 continue
+         if len(entry) == 3 and entry[2] == "staff" and not (user.is_superuser or user.is_wees_staff):
+             continue
++        if len(entry) == 3 and entry[2] == "customer" and (user.is_superuser or user.is_wees_staff):
++            continue  # customer-facing group; WEES staff reach it from the WEES menu
+         if len(entry) == 3 and entry[2] is True and not user.can_manage:
+             entry = (entry[0], [c for c in entry[1] if c[1] in ("portal:downloads", "portal:settings", "accounts:security")])
+         if isinstance(entry[1], list):
+diff --git a/portal/tests.py b/portal/tests.py
+index 9426a53..528b964 100644
+--- a/portal/tests.py
++++ b/portal/tests.py
+@@ -67,7 +67,7 @@ class TopBarTests(TestCase):
+         self.client.force_login(user)
+         page = self.client.get("/inventory/").content.decode()
+         bar = page.split("<nav>")[1].split("</nav>")[0]
+-        self.assertEqual(bar.count("<summary>"), 6)  # (Devices, Monitoring, Network, Security, Work, Settings)
++        self.assertEqual(bar.count("<summary>"), 7)  # (Devices, Monitoring, Network, Security, WEESvibe, Work, Settings) — WEESvibe group for non-staff
+         self.assertIn('<details class="menu on"><summary>Network</summary>', bar)
+         self.assertIn('class="on">Inventory</a>', bar)
+         self.assertNotIn('class="on">Tools</a>', bar)
+diff --git a/support/settings.py b/support/settings.py
+index 497c8d5..8503d79 100644
+--- a/support/settings.py
++++ b/support/settings.py
+@@ -78,6 +78,7 @@ INSTALLED_APPS = [
+     "weescert",
+     "isp",
+     "pa",
++    "vibe",
+     "portal",
+ ]
+ 
+@@ -90,6 +91,7 @@ MIDDLEWARE = [
+     "django.contrib.auth.middleware.AuthenticationMiddleware",
+     "django.contrib.messages.middleware.MessageMiddleware",
+     "accounts.middleware.TwoFactorRequired",
++    "vibe.portal.VibeHostMiddleware",           # vibe-live.wees.uk → WEESvibe sign-in + WEESvibe only
+     "accounts.middleware.OrgScopeMiddleware",
+     "accounts.audit.AuditMiddleware",
+     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+@@ -150,6 +152,13 @@ STORAGES = {"staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestSta
+             "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"}}
+ MEDIA_ROOT = DATA_DIR / "media"
+ 
++# WEESvibe: the WEES library DB (WEES DJ scan) and where players send "listen in" audio (Icecast).
++VIBE_PUBLIC_URL = config("VIBE_PUBLIC_URL", default="")     # e.g. https://vibe-live.wees.uk (QR codes, quiz join links)
++VIBE_PORTAL_HOSTS = config("VIBE_PORTAL_HOSTS", default="vibe-live.wees.uk")
++VIBE_LIBRARY_DB = config("VIBE_LIBRARY_DB", default=str(CODE_DIR / "weesdj" / "data" / "library.db"))
++VIBE_ICECAST_SOURCE = config("VIBE_ICECAST_SOURCE", default="")   # icecast://source:password@host:port
++VIBE_ICECAST_PUBLIC = config("VIBE_ICECAST_PUBLIC", default="")   # https://host:port (listeners)
++
+ # The address agents use for this server (what PatchMon's agents have as patchmon_server).
+ SERVER_URL = config("SERVER_URL", default="https://patchmon.wees.uk")
+ # The PatchMon agent binaries this server hands out (agent updates and installs), by version.
+diff --git a/support/urls.py b/support/urls.py
+index c0e54d5..9c59e1a 100644
+--- a/support/urls.py
++++ b/support/urls.py
+@@ -30,7 +30,9 @@ urlpatterns = [
+     path("compliance/weespat/", include("weespat.urls")),   # WEESpat (PAT testing)
+     path("compliance/weescert/", include("weescert.urls")),   # WEEScert (electrical certification)
+     path("isp/", include("isp.urls")),   # WEES Communications (ISP: subscribers, billing, RADIUS, TR-069)
+-    path("pa/", include("pa.urls")),   # PA / Audio DSP (t.racks DSP 408 FIR speaker processors)
++    path("pa/", include("pa.urls")),
++    path("vibe/", include("vibe.urls")),          # WEESvibe — venue background music + screens
++    path("api/vibe/", include("vibe.api_urls")),  # WEESvibe player API (Raspberry Pi boxes, token auth)   # PA / Audio DSP (t.racks DSP 408 FIR speaker processors)
+     path("pat/<str:token>", weespat_views.verify, name="pat_verify"),   # public QR label status page (no login)
+     path("cert/<str:token>", weescert_views.verify, name="cert_verify"),   # public certificate verify page (no login)
+     # customer compliance portal — code login (no Django user)

@@ -1,0 +1,36 @@
+{% extends "vibe/app.html" %}{% block title %}Build a playlist · WEESvibe{% endblock %}{% block content %}
+<h1>{% if pl %}Rebuild {{ pl.name }}{% else %}Build a playlist{% endif %}</h1>
+<p class="sub">Pick a mood from the WEES library: genres, years and tempo. Preview first, then save.</p>
+{% if not pl %}<div class="tabs" style="display:flex;gap:6px;margin-bottom:10px">
+  <a class="btn{% if kind == 'audio' %} primary{% endif %}" href="?kind=audio">🎵 Music</a>
+  <a class="btn{% if kind == 'video' %} primary{% endif %}" href="?kind=video">🎬 Music videos</a></div>
+{% else %}<p><span class="pill ok">{% if kind == "video" %}Music videos{% else %}Music{% endif %}</span></p>{% endif %}
+<form method="post" class="card">{% csrf_token %}<input type="hidden" name="kind" value="{{ kind }}">
+  <div class="row" style="gap:12px;flex-wrap:wrap;align-items:flex-end">
+    <label>Name<br><input name="name" value="{{ pl.name|default:'' }}" placeholder="e.g. Friday Night Party" style="width:240px"></label>
+    <label>Description<br><input name="description" value="{{ pl.description|default:'' }}" style="width:280px"></label>
+    {% if groups %}<label>For<br><select name="group"><option value="">WEES curated (everyone)</option>{% for g in groups %}<option value="{{ g.pk }}"{% if pl.group_id == g.pk %} selected{% endif %}>{{ g.name }}</option>{% endfor %}</select></label>{% endif %}
+  </div>
+  <h3>Genres</h3>
+  <div style="columns:4;font-size:13px">{% for g in genres %}<label style="display:block;font-weight:400"><input type="checkbox" name="genres" value="{{ g.genre }}"{% if g.genre in crit.genres %} checked{% endif %}> {{ g.genre }} <span class="muted">({{ g.n }})</span></label>{% empty %}<span class="muted">Library not available on this server.</span>{% endfor %}</div>
+  <div class="row" style="gap:12px;flex-wrap:wrap;align-items:flex-end;margin-top:10px">
+    <label>Years<br><input name="year_from" type="number" value="{{ crit.year_from|default:'' }}" placeholder="1980" style="width:80px"> – <input name="year_to" type="number" value="{{ crit.year_to|default:'' }}" placeholder="2026" style="width:80px"></label>
+    <label>BPM<br><input name="bpm_min" type="number" value="{{ crit.bpm_min|default:'' }}" placeholder="90" style="width:70px"> – <input name="bpm_max" type="number" value="{{ crit.bpm_max|default:'' }}" placeholder="128" style="width:70px"></label>
+    <label>Artist/title contains<br><input name="text" value="{{ crit.text|default:'' }}" style="width:160px"></label>
+    <label>Tracks<br><input name="limit" type="number" value="{{ crit.limit|default:200 }}" min="10" max="1000" style="width:80px"></label>
+    <label style="font-weight:400"><input type="checkbox" name="clean_only"{% if crit.clean_only %} checked{% endif %}> Clean versions only</label>
+  </div>
+  {% if kind == "video" %}<p class="small muted">Music videos average ~130 MB each — 60 videos is about 8 GB on the player's card (a 128 GB card holds ~800).</p>{% endif %}
+  <div class="row" style="margin-top:10px"><label>Keep it fresh <select name="refresh">
+    <option value="off"{% if pl.refresh == "off" %} selected{% endif %}>Off — stays as saved</option>
+    <option value="daily"{% if pl.refresh == "daily" %} selected{% endif %}>Station — renews every day</option>
+    <option value="weekly"{% if pl.refresh == "weekly" %} selected{% endif %}>Weekly (good for chart/current)</option>
+    <option value="monthly"{% if not pl or pl.refresh == "monthly" %} selected{% endif %}>Monthly (recommended)</option></select></label>
+    <span class="small muted">swaps 20% of the songs for new matches each time</span></div>
+  <div style="margin-top:12px"><button class="btn" name="preview" value="1">Preview</button> <button class="btn primary" name="save" value="1">Save playlist</button></div>
+</form>
+{% if rows is not None %}<div class="card"><h2>Preview — {{ rows|length }} tracks</h2>
+<table class="small"><tr><th>Artist</th><th>Title</th><th>Genre</th><th>Year</th><th>BPM</th></tr>
+{% for r in rows|slice:":300" %}<tr><td>{{ r.artist }}</td><td>{{ r.title }}</td><td>{{ r.genre }}</td><td>{{ r.year|default:"" }}</td><td>{{ r.bpm|floatformat:0 }}</td></tr>{% empty %}<tr><td class="muted">Nothing matched — loosen the filters.</td></tr>{% endfor %}
+</table></div>{% endif %}
+{% endblock %}

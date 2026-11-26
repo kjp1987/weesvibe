@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ticket {{ t.serial }} · WEESvibe</title>
+{% if run %}<meta http-equiv="refresh" content="10">{% endif %}
+<style>
+body{margin:0;font-family:Inter,Segoe UI,Arial,sans-serif;background:#0b0f1a;color:#fff;padding:18px}
+.card{background:#151b2b;border-radius:16px;padding:16px;max-width:520px;margin:0 auto 14px}
+h1{font-size:20px;margin:0}.muted{color:#93a0b8;font-size:13px}
+.sn{font-family:ui-monospace,Menlo,monospace;font-size:22px;font-weight:800;background:#fff;color:#111;border-radius:8px;padding:4px 10px;display:inline-block;margin:10px 0}
+.st{font-size:18px;font-weight:800;padding:10px;border-radius:10px;text-align:center;margin-top:12px}
+.win{background:linear-gradient(135deg,#ff4f9a,#7c5cff)}.wait{background:#222b40}
+.brand{color:#a78bfa;font-weight:800}
+</style></head><body>
+<div class="card"><h1>{{ b.group.name|default:"WEES" }}</h1><div class="muted">{{ b.game.name }}{% if b.game.config.prize %} · 🏆 {{ b.game.config.prize }}{% endif %}</div>
+<div class="sn">{{ t.serial }}</div>
+{% if t.grid %}{% include "vibe/_ticket.html" %}{% endif %}
+{% if run %}
+  {% if not in_play %}<div class="st wait">This ticket isn't in tonight's game.</div>
+  {% elif res.house %}<div class="st win">🎉 FULL HOUSE! Shout now!</div>
+  {% elif res.line %}<div class="st win">✨ {% if res.rows_done > 1 %}{{ res.rows_done }} lines{% else %}Line{% endif %}! Shout if that's tonight's call!</div>
+  {% else %}<div class="st wait">{{ res.to_go }} to go · updates by itself</div>{% endif %}
+{% else %}<div class="st wait">The game hasn't started — keep this page open.</div>{% endif %}
+</div>
+<p class="muted" style="text-align:center">Your paper ticket is what counts — show it to staff to claim. · <span class="brand">WEESvibe</span> by WEES</p>
+</body></html>
